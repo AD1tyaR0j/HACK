@@ -14,7 +14,7 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000. There are three sample requests in the UI: vague, mostly clear and adversarial.
+Open http://localhost:8000 for the landing page, or http://localhost:8000/app for the workspace. The workspace has three sample requests (vague, mostly clear, adversarial). `/app?sample=vague` opens one directly, and `/app?text=...` pre-fills the box.
 
 Optional AI assist works with any OpenAI-compatible endpoint (Groq, OpenAI or a local model). Copy `.env.example` and set:
 
@@ -59,6 +59,13 @@ curl -s localhost:8000/api/review -H 'content-type: application/json' -d '{"text
 
 Hedges are scoped to their sub-clause. In "5 pages: Home, About, Contact, maybe a blog", the pages are Confirmed and the blog is Unclear.
 
+## Screens
+
+| | |
+|---|---|
+| ![Landing](screenshots/1-landing-hero.png) | ![Workspace](screenshots/3-app-review.png) |
+| ![Client reply](screenshots/5-app-client-reply.png) | ![Dark mode](screenshots/6-app-dark-adversarial.png) |
+
 ## Client-reply loop
 
 Paste the client's answers in the **Client reply** tab. Newer statements supersede older ones: a confirmed date in the reply replaces "quickly", and "No blog" turns "maybe a blog" into an exclusion. Numbered answers ("3. 20 Jan 2027") are matched to the question with that number when the rules can't classify the line by themselves. The UI shows which fields changed status and a before/after diff of the brief.
@@ -99,7 +106,7 @@ app/engine/llm.py        optional OpenAI-compatible extractor
 app/engine/verify.py     quote verification, status re-check, merge, grounding
 app/engine/compose.py    brief, checklist, questions
 app/engine/pipeline.py   review + client-reply update
-app/static/              index.html, app.js, styles.css (no build step)
+app/static/              landing.html (/), app.html (/app), app.js, theme.js, styles.css (no build step)
 tests/  evals/golden.jsonl  scripts/eval.py
 ```
 

@@ -39,5 +39,7 @@ def test_update_loop():
     assert any(line.startswith("+- **Deadline:** 20 January 2027") for line in body["brief_diff"])
 
 
-def test_index_served():
-    assert client.get("/").status_code == 200
+def test_pages_served():
+    assert "BriefReady" in client.get("/").text
+    assert 'id="req"' in client.get("/app").text
+    assert client.get("/static/app.js").status_code == 200

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0: website and redesigned workspace
+
+- New landing page at `/`: hero with a worked example, the problem, how it works, the "no invented facts" guarantees, outputs, audience and a call to action.
+- Workspace moved to `/app`: brief-readiness ring, a grid of all 11 fields (click to jump to the evidence), tab counts, a message preview, a `.md` download and `?sample=` deep links.
+- Inter typeface, light/dark themes with a toggle, responsive down to 390px wide.
+- Engine and API unchanged; golden-set metrics unchanged.
+
 Golden-set metrics are re-run after every engine change (`python scripts/eval.py`).
 
 ## 0.1.1: fixes from the first golden-set run
