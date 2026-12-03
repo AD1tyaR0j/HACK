@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/styles.css">
   <script src="/static/theme.js"></script>
+  <script type="module" src="/static/scene3d.js"></script>
+  <script src="/static/fx.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#results">Skip to results</a>
@@ -60,14 +62,17 @@
     </section>
 
     <section id="empty" class="empty">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>
+      <div class="scene-wrap compact">
+        <canvas data-scene aria-hidden="true"></canvas>
+        <div class="scene-ui" aria-hidden="true"><span class="live"><span class="dot"></span>Preview</span><span data-scene-caption>A messy client message…</span></div>
+      </div>
       <h2>Your brief will appear here</h2>
-      <p>Paste a request or pick a sample above. Nothing you paste is stored.</p>
+      <p>Paste a request or pick a sample above. Every phrase gets sorted into Confirmed, Unclear or Missing. Nothing you paste is stored.</p>
     </section>
 
     <section id="results" class="results" hidden aria-live="polite" aria-busy="false">
       <div class="overview">
-        <div class="card score">
+        <div class="card score tilt" data-tilt="6">
           <div class="ring" id="ring" role="img" aria-label="Brief readiness"><div class="ring-in"><b id="ready-n">0</b><span>of 11 confirmed</span></div></div>
           <div>
             <h2>Brief readiness</h2>

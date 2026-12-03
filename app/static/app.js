@@ -88,6 +88,17 @@ async function run() {
 }
 
 /* ---------- render ---------- */
+function countUp(el, to) {
+  const from = Number(el.textContent) || 0;
+  if (reduceMotion() || from === to) { el.textContent = to; return; }
+  const t0 = performance.now(), dur = 700;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 const itemKind = (i) => (i.excluded ? "excluded" : i.status);
 
 function render(r) {
@@ -96,7 +107,7 @@ function render(r) {
   $("#n-confirmed").textContent = c.confirmed;
   $("#n-unclear").textContent = c.unclear;
   $("#n-missing").textContent = c.missing;
-  $("#ready-n").textContent = c.confirmed;
+  countUp($("#ready-n"), c.confirmed);
   $("#ring").style.setProperty("--p", Math.round((c.confirmed / r.slots.length) * 100));
   $("#ring").setAttribute("aria-label", `${c.confirmed} of ${r.slots.length} fields confirmed`);
   $("#ready-text").textContent = c.confirmed === r.slots.length
@@ -127,13 +138,13 @@ function render(r) {
 }
 
 function renderFields(r) {
-  $("#fieldgrid").innerHTML = r.slots.map((s) => {
+  $("#fieldgrid").innerHTML = r.slots.map((s, n) => {
     const its = r.items.filter((i) => i.slot === s.slot);
     const conf = its.filter((i) => i.status === "confirmed" && !i.excluded).map((i) => i.value);
     const unc = its.filter((i) => i.status === "unclear").map((i) => `“${i.value}”`);
     const ex = its.filter((i) => i.excluded).map((i) => `no ${i.value}`);
     const v = conf.length ? conf.join("; ") : unc.length ? unc.join(", ") : ex.length ? ex.join(", ") : "Not mentioned";
-    return `<button type="button" class="field ${s.status}" data-slot="${s.slot}" aria-label="${esc(`${s.label}: ${STATUS_LABEL[s.status]}. ${v}`)}">
+    return `<button type="button" class="field ${s.status}" style="--i:${n}" data-slot="${s.slot}" aria-label="${esc(`${s.label}: ${STATUS_LABEL[s.status]}. ${v}`)}">
       <span class="fl"><span class="fn">${esc(s.label)}</span><span class="label ${s.status}">${STATUS_LABEL[s.status]}</span></span>
       <span class="fv" title="${esc(v)}">${esc(v)}</span></button>`;
   }).join("");
@@ -191,7 +202,10 @@ function renderReview(r) {
       <ul class="missing-list">${missing.map((s) => `<li>${esc(s.label)}</li>`).join("")}</ul></div>` : "") +
     (r.vague_terms.length ? `<div class="group"><h3>Vague words</h3><ul class="vague-list">${r.vague_terms.map((v) =>
       `<li><b>“${esc(v.term)}”</b>: ${esc(v.why)}. <span class="muted">${esc(v.suggestion)}.</span></li>`).join("")}</ul></div>` : "");
-  $("#p-review").querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => flash(b.dataset.id)));
+  $("#p-review").querySelectorAll(".item").forEach((b, n) => {
+    b.style.setProperty("--i", Math.min(n, 12));
+    b.addEventListener("click", () => flash(b.dataset.id));
+  });
 }
 function itemHTML(i) {
   const k = itemKind(i);

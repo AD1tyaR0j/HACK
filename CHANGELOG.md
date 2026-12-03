@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0: 3D animated front end
+
+- Three.js "sorting" scene in the landing hero and the empty workspace: request words swirl, flip and land on Confirmed / Unclear / Missing shelves; dashed "?" chips fill Missing. Follows light/dark theme, mouse parallax, pauses off-screen, still frame with reduced motion, static HTML fallback without WebGL or JS.
+- Pointer-driven 3D tilt with glare on cards, scroll-reveal on sections, hero entrance animation.
+- Workspace: field tiles flip in, review items rise in, readiness ring and number animate.
+- Three.js bundled locally (no CDN) to keep the offline guarantee.
+
 ## 0.2.0: website and redesigned workspace
 
 - New landing page at `/`: hero with a worked example, the problem, how it works, the "no invented facts" guarantees, outputs, audience and a call to action.

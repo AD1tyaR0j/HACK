@@ -335,3 +335,61 @@ kbd { font-family: var(--mono); font-size: .75rem; padding: 1px 6px; border-radi
 .app-foot { text-align: center; padding: 8px 16px 32px; }
 .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* =====================================================================
+   3D SCENE + MOTION
+   ===================================================================== */
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+.ring { transition: --p .9s cubic-bezier(.2,.8,.2,1); }
+
+.scene-wrap { position: relative; }
+.scene-wrap canvas { display: none; }
+.scene-wrap.ready { aspect-ratio: 1 / 1; max-height: 640px; }
+.scene-wrap.ready canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene-wrap.ready > .demo { display: none; }
+.scene-ui { display: none; }
+.scene-wrap.ready .scene-ui { display: flex; position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
+  align-items: center; gap: 10px; padding: 7px 14px 7px 8px; border-radius: 999px; white-space: nowrap; font-size: .85rem;
+  background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid var(--border); box-shadow: var(--shadow);
+  backdrop-filter: blur(8px); color: var(--text-2); max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
+.scene-ui .live { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .72rem; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 999px; }
+.scene-ui .live .dot { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+.hero .scene-wrap.ready { margin: -30px -20px -40px; }
+@media (max-width: 980px) { .hero .scene-wrap.ready { margin: 0; aspect-ratio: 1 / 1; } }
+@media (max-width: 600px) { .hero .scene-wrap.ready { aspect-ratio: 5 / 4; margin: 0 -12px; }
+  .scene-wrap.ready .scene-ui { font-size: .74rem; gap: 6px; padding: 5px 10px 5px 6px; bottom: 2px; } }
+.empty .scene-wrap.ready { aspect-ratio: auto; height: 340px; margin: -24px auto 4px; max-width: 760px; }
+@media (max-width: 600px) { .empty .scene-wrap.ready { height: 280px; } }
+
+/* hero entrance */
+.rise { animation: rise .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+
+/* scroll reveal (class added by fx.js, so content stays visible without JS) */
+.reveal { opacity: 0; transform: translateY(22px) scale(.985);
+  transition: opacity .7s ease, transform .8s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0ms); }
+.reveal.in { opacity: 1; transform: none; }
+
+/* pointer tilt with glare */
+.tilt { position: relative; transform-style: preserve-3d; will-change: transform; }
+.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.22), transparent 45%);
+  transition: opacity .25s; }
+:root[data-theme="dark"] .tilt::after { background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(160,150,255,.12), transparent 45%); }
+.tilt.tilting::after { opacity: 1; }
+.tilt.tilting { box-shadow: var(--shadow-lg); z-index: 1; }
+
+/* workspace: tiles flip in, items rise in */
+.field { animation: flipIn .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 40ms); transform-origin: 50% 0; }
+@keyframes flipIn { from { opacity: 0; transform: perspective(700px) rotateX(-75deg) translateY(6px); } }
+.field:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.item { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.results:not([hidden]) .overview, .results:not([hidden]) .panes { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+.results:not([hidden]) .panes { animation-delay: 120ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .field, .item, .results .overview, .results .panes, .scene-ui .live .dot { animation: none !important; }
+  .ring { transition: none; }
+}

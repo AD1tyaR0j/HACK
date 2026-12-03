@@ -59,12 +59,18 @@ curl -s localhost:8000/api/review -H 'content-type: application/json' -d '{"text
 
 Hedges are scoped to their sub-clause. In "5 pages: Home, About, Contact, maybe a blog", the pages are Confirmed and the blog is Unclear.
 
+## 3D front end
+
+The landing page hero and the empty workspace run a real-time Three.js scene: words from a messy request swirl, then flip and fly onto three shelves (Confirmed, Unclear, Missing), while dashed "?" chips fill the Missing shelf. It pauses when off-screen or in a background tab, shows a still frame with `prefers-reduced-motion`, and falls back to the static HTML example without WebGL or JavaScript. Cards tilt in 3D under the pointer, sections reveal on scroll, and in the workspace the field tiles flip in and the readiness ring animates.
+
+Three.js (r160, MIT) is bundled in `app/static/vendor/` so the app keeps working offline.
+
 ## Screens
 
 | | |
 |---|---|
-| ![Landing](screenshots/1-landing-hero.png) | ![Workspace](screenshots/3-app-review.png) |
-| ![Client reply](screenshots/5-app-client-reply.png) | ![Dark mode](screenshots/6-app-dark-adversarial.png) |
+| ![3D hero](screenshots/2-hero-3d-sorted.png) | ![Dark](screenshots/3-hero-3d-dark.png) |
+| ![Workspace](screenshots/5-app-review.png) | ![Mobile](screenshots/6-mobile-3d.png) |
 
 ## Client-reply loop
 
@@ -132,6 +138,6 @@ The container honours `$PORT` (Render, Railway, Fly.io). It is stateless and has
 
 ## Disclosure
 
-- **Libraries:** FastAPI, Pydantic, httpx, Uvicorn, pytest. Playwright was used for local UI checks.
+- **Libraries:** FastAPI, Pydantic, httpx, Uvicorn, pytest, Three.js r160 (MIT, bundled with its licence in `app/static/vendor/`). Playwright was used for local UI checks.
 - **LLM provider/model:** configurable. Fill in the provider and model used for the demo.
 - **AI assistance:** significant parts of the code, tests and documentation were scaffolded with Claude (Anthropic) via Claude Code, then reviewed by the team.
