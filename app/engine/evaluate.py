@@ -1,0 +1,80 @@
+"""Golden-set evaluation shared by scripts/eval.py, the /api/eval endpoint and CI."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from .lexicon import SLOTS
+from .pipeline import review
+from .text import find_quote
+
+ROOT = Path(__file__).resolve().parents[2]
+GOLDEN = ROOT / "evals" / "golden.jsonl"
+TARGETS = {"slot_accuracy": 0.85, "missing_recall": 0.90, "confirmed_precision": 0.90,
+           "grounding_rate": 1.0, "invented_facts": 0}
+STATUSES = ("confirmed", "unclear", "missing")
+
+
+def brief_values(md: str) -> list[str]:
+    vals = []
+    for line in md.splitlines():
+        m = re.match(r"- \*\*.+?:\*\* (.+)$", line) or re.match(r"- (.+)$", line)
+        if not m:
+            continue
+        v = m.group(1)
+        if v.startswith("To be confirmed") or v == "None requested":
+            continue
+        v = re.sub(r" \(to confirm: .*\)$", "", v)
+        vals += [p.strip() for p in v.split("; ") if p.strip()]
+    return vals
+
+
+def passes(name: str, value: float) -> bool:
+    t = TARGETS[name]
+    return value <= t if name == "invented_facts" else value >= t
+
+
+def run_eval(path: Path = GOLDEN) -> dict:
+    rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+    total = correct = miss_gold = miss_hit = conf_pred = conf_ok = checked = grounded = invented = 0
+    per_slot = {s.key: [0, 0] for s in SLOTS}
+    confusion = {g: {p: 0 for p in STATUSES} for g in STATUSES}
+    per_request, errors = [], []
+    for row in rows:
+        r = review(row["text"])
+        pred = {s.slot: s.status.value for s in r.slots}
+        ok_here = 0
+        for s in SLOTS:
+            g, p = row["labels"].get(s.key, "missing"), pred[s.key]
+            total += 1
+            hit = g == p
+            correct += hit; ok_here += hit
+            per_slot[s.key][0] += hit; per_slot[s.key][1] += 1
+            confusion[g][p] += 1
+            if g == "missing":
+                miss_gold += 1; miss_hit += p == "missing"
+            if p == "confirmed":
+                conf_pred += 1; conf_ok += g == "confirmed"
+            if not hit:
+                errors.append({"id": row["id"], "slot": s.key, "gold": g, "pred": p})
+        checked += r.grounding["checked"]; grounded += r.grounding["grounded"]
+        for v in brief_values(r.brief_markdown):
+            if find_quote(row["text"], v) is None:
+                invented += 1
+                errors.append({"id": row["id"], "slot": "brief", "gold": "-", "pred": f"invented: {v}"})
+        per_request.append({"id": row["id"], "correct": ok_here, "of": len(SLOTS)})
+    metrics = {
+        "slot_accuracy": correct / total,
+        "missing_recall": miss_hit / miss_gold if miss_gold else 1.0,
+        "confirmed_precision": conf_ok / conf_pred if conf_pred else 1.0,
+        "grounding_rate": grounded / checked if checked else 1.0,
+        "invented_facts": invented,
+    }
+    labels = {s.key: s.label for s in SLOTS}
+    return {
+        "requests": len(rows), "labels": total, "metrics": metrics, "targets": TARGETS,
+        "passed": {k: passes(k, v) for k, v in metrics.items()},
+        "per_slot": [{"slot": k, "label": labels[k], "accuracy": c / n} for k, (c, n) in per_slot.items()],
+        "confusion": confusion, "per_request": per_request, "errors": errors,
+    }

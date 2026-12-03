@@ -123,3 +123,33 @@ class UpdateResponse(BaseModel):
     after: Review
     changes: list[SlotChange]
     brief_diff: list[str]
+
+
+class AgentStep(BaseModel):
+    n: int
+    tool: str
+    args: dict[str, str] = Field(default_factory=dict)
+    summary: str
+    ms: float
+
+
+class AgentResponse(BaseModel):
+    goal: str
+    steps: list[AgentStep]
+    answer: str
+    mode: str
+    warnings: list[str] = Field(default_factory=list)
+    review: Review
+
+
+class AgentRequest(BaseModel):
+    text: str = Field(..., max_length=MAX_CHARS)
+    goal: str = Field("", max_length=500)
+    reply: Optional[str] = Field(None, max_length=MAX_CHARS)
+    questions: list[Question] = Field(default_factory=list)
+    use_llm: bool = False
+
+    @field_validator("text")
+    @classmethod
+    def _v(cls, v: str) -> str:
+        return _check_text(v)

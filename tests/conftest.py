@@ -1,4 +1,7 @@
 import json
+import os
+
+os.environ.setdefault("RATE_LIMIT_PER_MIN", "0")  # tests make many requests; the limiter has its own test
 
 import pytest
 

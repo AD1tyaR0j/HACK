@@ -3,25 +3,62 @@ from __future__ import annotations
 
 import mimetypes
 import os
+import time
+from collections import deque
+from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .engine import llm, pipeline
-from .engine.models import Review, ReviewRequest, UpdateRequest, UpdateResponse
+from .engine import agent, llm, pipeline
+from .engine.evaluate import run_eval
+from .engine.models import (AgentRequest, AgentResponse, Review, ReviewRequest, UpdateRequest,
+                            UpdateResponse)
 
 STATIC = Path(__file__).parent / "static"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
-app = FastAPI(title="Scopelight", version="0.1.0", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Scopelight", version="0.6.0", docs_url="/api/docs", redoc_url=None)
 
 _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 if _origins:
     app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST"],
                        allow_headers=["Content-Type"])
+
+
+# ---- rate limiting: sliding window per client IP on POST /api/* (in memory; one instance)
+RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "60"))
+TRUST_PROXY = os.getenv("TRUST_PROXY", "") == "1"
+_hits: dict[str, deque] = {}
+
+
+def _client_ip(request: Request) -> str:
+    if TRUST_PROXY:
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):
+    if RATE_LIMIT > 0 and request.method == "POST" and request.url.path.startswith("/api/"):
+        now = time.monotonic()
+        if len(_hits) > 10_000:  # drop idle clients so memory stays bounded
+            for k in [k for k, q in _hits.items() if not q or now - q[-1] > 60]:
+                del _hits[k]
+        q = _hits.setdefault(_client_ip(request), deque())
+        while q and now - q[0] > 60:
+            q.popleft()
+        if len(q) >= RATE_LIMIT:
+            retry = max(1, int(60 - (now - q[0])) + 1)
+            return JSONResponse({"detail": [{"msg": f"Too many requests. Try again in {retry}s."}]},
+                                status_code=429, headers={"Retry-After": str(retry)})
+        q.append(now)
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -35,7 +72,7 @@ async def security_headers(request, call_next):
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "llm_available": llm.from_env() is not None}
+    return {"ok": True, "version": app.version, "llm_available": llm.from_env() is not None}
 
 
 @app.post("/api/review", response_model=Review)
@@ -46,6 +83,26 @@ def review(req: ReviewRequest) -> Review:
 @app.post("/api/update", response_model=UpdateResponse)
 def update(req: UpdateRequest) -> UpdateResponse:
     return pipeline.update(req.original, req.reply, req.questions, use_llm=req.use_llm)
+
+
+@app.post("/api/agent", response_model=AgentResponse)
+def run_agent(req: AgentRequest) -> AgentResponse:
+    return agent.run(req.text, goal=req.goal, reply=req.reply, questions=req.questions, use_llm=req.use_llm)
+
+
+@lru_cache(maxsize=1)
+def _eval_cached() -> dict:
+    return run_eval()  # the golden set is fixed at deploy time, so compute once
+
+
+@app.get("/api/eval")
+def evaluation() -> dict:
+    return _eval_cached()
+
+
+@app.get("/eval", include_in_schema=False)
+def eval_page() -> FileResponse:
+    return FileResponse(STATIC / "eval.html")
 
 
 @app.get("/", include_in_schema=False)

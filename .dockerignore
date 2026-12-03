@@ -3,6 +3,5 @@ __pycache__
 .pytest_cache
 .env
 tests
-evals
 scripts
 *.md

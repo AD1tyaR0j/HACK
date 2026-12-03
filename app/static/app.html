@@ -57,10 +57,17 @@
           <button type="button" class="chip" data-sample="vague">Vague</button>
           <button type="button" class="chip" data-sample="clear">Mostly clear</button>
           <button type="button" class="chip" data-sample="adversarial">Adversarial</button>
+          <button type="button" class="chip chip-demo" id="demo-btn">▶ Guided demo</button>
         </div>
       </div>
       <label for="req" class="sr-only">Client request</label>
+      <div class="req-wrap">
+      <button type="button" id="mic" class="icon-btn mic" hidden aria-pressed="false" aria-label="Dictate the request (voice input)"
+        title="Voice input. Your browser's speech service converts speech to text; audio may be processed by the browser vendor.">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
       <textarea id="req" rows="6" maxlength="20000" placeholder="e.g. Hey! Need a modern website for my yoga studio asap, maybe with online booking…"></textarea>
+      </div>
       <div class="composer-foot">
         <div class="row">
           <label class="switch">
@@ -74,6 +81,11 @@
           <span class="muted small hide-sm"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
           <button type="button" id="go" class="primary btn-lg">Review request</button>
         </div>
+      </div>
+      <div id="recent" class="recent" hidden>
+        <span class="muted small">Recent (this browser only):</span>
+        <div id="recent-list" class="recent-list"></div>
+        <button type="button" class="chip" id="recent-clear">Clear</button>
       </div>
     </section>
 
@@ -106,6 +118,7 @@
             <div class="row" style="gap:6px">
               <span id="mode" class="badge"></span>
               <span id="grounding" class="badge ok"></span>
+              <button type="button" class="chip" id="share-btn" title="Copy a link that re-opens this review. The request text is inside the link; nothing is stored on the server.">Share link</button>
             </div>
           </div>
           <div id="fieldgrid" class="fieldgrid"></div>
@@ -135,6 +148,7 @@
             <button role="tab" id="tab-checklist" aria-controls="p-checklist" aria-selected="false" tabindex="-1">Checklist <span class="count" id="c-checklist"></span></button>
             <button role="tab" id="tab-questions" aria-controls="p-questions" aria-selected="false" tabindex="-1">Questions <span class="count" id="c-questions"></span></button>
             <button role="tab" id="tab-reply" aria-controls="p-reply" aria-selected="false" tabindex="-1">Client reply</button>
+            <button role="tab" id="tab-agent" aria-controls="p-agent" aria-selected="false" tabindex="-1"><span class="spark" aria-hidden="true">✦</span> Agent</button>
           </div>
 
           <div role="tabpanel" id="p-review" aria-labelledby="tab-review"></div>
@@ -142,7 +156,9 @@
           <div role="tabpanel" id="p-brief" aria-labelledby="tab-brief" hidden>
             <div class="panel-bar"><p>Editable draft. Only confirmed values are filled in.</p>
               <div class="row" style="gap:8px">
-                <button type="button" data-download="brief">Download .md</button>
+                <button type="button" data-download="brief">.md</button>
+                <button type="button" id="export-pdf">PDF</button>
+                <button type="button" id="export-doc">Word</button>
                 <button type="button" class="primary" data-copy="brief">Copy brief</button>
               </div></div>
             <label for="brief" class="sr-only">Brief (markdown)</label>
@@ -170,13 +186,36 @@
             <div class="row" style="justify-content:flex-end"><button type="button" id="update" class="primary">Update brief</button></div>
             <div id="diff"></div>
           </div>
+          <div role="tabpanel" id="p-agent" aria-labelledby="tab-agent" hidden>
+            <p class="muted small">The intake agent plans and calls Scopelight's tools (review, readiness, risks, explain, draft, apply reply). Every fact in its answer comes from a tool result, and its answer is checked against the client's words.</p>
+            <div class="goal-chips" role="group" aria-label="Example goals">
+              <button type="button" class="chip" data-goal="Is this ready to quote?">Ready to quote?</button>
+              <button type="button" class="chip" data-goal="What are the scope risks?">Scope risks</button>
+              <button type="button" class="chip" data-goal="Draft a friendly WhatsApp message to the client">Draft a message</button>
+              <button type="button" class="chip" data-goal="Draft a formal email to the client">Formal email</button>
+              <button type="button" class="chip" data-goal="Why is the deadline unclear?">Explain the deadline</button>
+            </div>
+            <form id="agent-form" class="agent-form">
+              <label for="goal" class="sr-only">Your goal for the agent</label>
+              <input id="goal" type="text" maxlength="500" placeholder="Ask the agent, e.g. “What should I clarify before quoting?”" autocomplete="off">
+              <button type="submit" class="primary" id="agent-run">Run agent</button>
+            </form>
+            <div id="agent-out" aria-live="polite"></div>
+          </div>
         </section>
       </div>
     </section>
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="demo-bar" class="demo-bar" hidden role="status" aria-live="polite">
+    <span class="demo-count" id="demo-count"></span>
+    <span class="demo-text" id="demo-text"></span>
+    <div class="demo-progress"><span id="demo-prog"></span></div>
+    <button type="button" class="chip" id="demo-exit">Exit demo</button>
+  </div>
   <footer class="app-foot muted small">Scopelight makes drafts only. Review everything before sending it to a client.</footer>
   <script src="/static/app.js"></script>
+  <script src="/static/app-extras.js"></script>
 </body>
 </html>

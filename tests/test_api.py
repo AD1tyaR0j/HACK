@@ -43,3 +43,32 @@ def test_pages_served():
     assert "Scopelight" in client.get("/").text
     assert 'id="req"' in client.get("/app").text
     assert client.get("/static/app.js").status_code == 200
+
+
+def test_agent_endpoint():
+    r = client.post("/api/agent", json={"text": "Build a modern website quickly", "goal": "Is this ready to quote?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["mode"] == "planner" and body["steps"][0]["tool"] == "review_request"
+    assert client.post("/api/agent", json={"text": ""}).status_code == 422
+
+
+def test_eval_endpoint_and_page():
+    body = client.get("/api/eval").json()
+    assert body["requests"] >= 25 and all(body["passed"].values())
+    assert len(body["per_slot"]) == 11
+    assert client.get("/eval").status_code == 200
+
+
+def test_rate_limit(monkeypatch):
+    from app import main
+    monkeypatch.setattr(main, "RATE_LIMIT", 3)
+    main._hits.clear()
+    codes = [client.post("/api/review", json={"text": "Build a website"}).status_code for _ in range(5)]
+    assert codes[:3] == [200, 200, 200] and codes[3:] == [429, 429]
+    main._hits.clear()
+
+
+def test_favicon_and_manifest():
+    assert client.get("/favicon.ico").headers["content-type"] == "image/png"
+    assert client.get("/static/manifest.webmanifest").json()["name"] == "Scopelight"
