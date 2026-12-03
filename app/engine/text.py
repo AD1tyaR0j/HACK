@@ -112,7 +112,7 @@ def _add(text: str, a: int, b: int, out: list[Clause]) -> None:
 
 
 # Sub-clauses scope hedges: "5 pages, maybe a blog" -> hedge applies to the blog only.
-_SUB = re.compile(r",|\s+(?:and|or|plus|also|with)\s+|\s*\(\s*|\s*\)\s*", re.I)
+_SUB = re.compile(r",|\s+(?:and|or|plus|also)\s+|\s*\(\s*|\s*\)\s*", re.I)
 
 
 def subclauses(clause: Clause) -> list[Clause]:

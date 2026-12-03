@@ -7,7 +7,7 @@ import re
 from . import compose, llm, rules
 from .lexicon import SLOT_BY_KEY
 from .models import Item, Question, Review, SlotChange, Status, UpdateResponse
-from .rules import assess
+from .rules import assess, is_question
 from .text import Clause
 from .verify import grounding, merge, verify_llm_items
 
@@ -87,10 +87,11 @@ def update(original: str, reply: str, questions: list[Question], use_llm: bool =
         if slot not in SLOT_BY_KEY:
             continue
         a, b = offset + m.start(2), offset + m.end(2)
-        if any(i.slot == slot and i.value_span and a <= i.value_span.start < b for i in items):
+        # the rules already understood this line (possibly as another slot): trust them
+        if any(i.value_span and a <= i.value_span.start < b for i in items):
             continue
         clause = Clause(combined[a:b], a, b)
-        st, reason, excl = assess(clause, a, b, slot)
+        st, reason, excl = assess(clause, a, b, slot, asked=is_question(combined, clause))
         items.append(Item(
             slot=slot, slot_label=SLOT_BY_KEY[slot].label, value=combined[a:b], status=st,
             evidence={"quote": combined[a:b], "start": a, "end": b}, value_span={"start": a, "end": b},

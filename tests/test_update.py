@@ -28,3 +28,21 @@ def test_reply_replaces_deadline():
 def test_hedged_reply_stays_unclear():
     u = update("Build a modern website quickly", "Probably in 2 weeks or so.", [])
     assert status(u, "deadline") == Status.unclear
+
+
+def test_numbered_answer_maps_to_question_slot():
+    from app.engine.pipeline import review
+    r = review("Build a modern website quickly")
+    n_pages = next(n for n, q in enumerate(r.questions, 1) if q.slot == "pages")
+    u = update(r.original, f"{n_pages}. Home, Services, Contact", r.questions)
+    pages = [i for i in u.after.items if i.slot == "pages"]
+    assert pages and pages[0].value == "Home, Services, Contact" and pages[0].status == Status.confirmed
+
+
+def test_numbered_answer_does_not_override_rules():
+    from app.engine.pipeline import review
+    r = review("Build a modern website quickly")
+    n_pages = next(n for n, q in enumerate(r.questions, 1) if q.slot == "pages")
+    u = update(r.original, f"{n_pages}. Contact form and booking", r.questions)
+    assert not [i for i in u.after.items if i.slot == "pages"]
+    assert {i.value.lower() for i in u.after.items if i.slot == "features"} == {"contact form", "booking"}
