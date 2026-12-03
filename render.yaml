@@ -1,0 +1,20 @@
+# Render Blueprint: New > Blueprint > pick this repo. Free plan works for a demo.
+services:
+  - type: web
+    name: scopelight
+    runtime: docker
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: RATE_LIMIT_PER_MIN
+        value: "60"
+      - key: TRUST_PROXY
+        value: "1"
+      # Optional AI assist / AI agent: set these in the Render dashboard (never commit keys)
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: llama-3.3-70b-versatile

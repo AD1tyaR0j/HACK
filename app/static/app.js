@@ -76,6 +76,7 @@ async function run() {
     state.original = text;
     $("#reply").value = ""; $("#diff").innerHTML = "";
     render(r);
+    window.onReviewed?.(r, text);
     $("#empty").hidden = true;
     $("#results").hidden = false;
     selectTab("tab-review");

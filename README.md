@@ -1,5 +1,7 @@
 # Scopelight
 
+[![CI](https://github.com/AD1tyaR0j/HACK/actions/workflows/ci.yml/badge.svg)](https://github.com/AD1tyaR0j/HACK/actions/workflows/ci.yml)
+
 _Formerly BriefReady._
 
 > Paste a messy client request. Get a draft brief that separates **what the client actually said** from **what still needs their answer**, with no invented facts.
@@ -45,13 +47,42 @@ Without a key, the app runs fully offline on the rules engine.
 |---|---|---|---|
 | `POST` | `/api/review` | `{"text": str (1–20,000), "use_llm": bool}` | `Review` (422 on empty or oversized input) |
 | `POST` | `/api/update` | `{"original", "reply", "questions", "use_llm"}` | `{before, after, changes, brief_diff}` |
-| `GET` | `/api/health` | — | `{"ok": true, "llm_available": bool}` |
+| `POST` | `/api/agent` | `{"text", "goal", "reply"?, "questions"?, "use_llm"}` | `{steps, answer, mode, warnings, review}` |
+| `GET` | `/api/eval` | — | golden-set metrics, per-field accuracy, confusion matrix, disagreements |
+| `GET` | `/api/health` | — | `{"ok": true, "version", "llm_available": bool}` |
+
+`POST /api/*` is rate-limited per client IP (`RATE_LIMIT_PER_MIN`, default 60; HTTP 429 with `Retry-After`).
 
 Interactive docs are at `/api/docs`.
 
 ```bash
 curl -s localhost:8000/api/review -H 'content-type: application/json' -d '{"text":"Build a modern website quickly"}'
 ```
+
+## AI intake agent
+
+The **Agent** tab answers a goal about the request, e.g. "Is this ready to quote?", "What are the scope risks?", "Draft a formal email", "Why is the deadline unclear?". It plans and calls six tools and shows each call as a trace (tool, arguments, result, time):
+
+| Tool | Does |
+|---|---|
+| `review_request` | labels all 11 fields |
+| `check_readiness` | ready to quote only if type, pages, features, approver and deadline are confirmed |
+| `list_scope_risks` | a risk per open field, with severity and the client's words |
+| `explain_field` | one field's status, with quotes and reasons |
+| `draft_client_message` | friendly or formal message built only from the open questions |
+| `apply_client_reply` | applies the client's reply and reports what changed |
+
+- **Planner modes:** without an API key a deterministic planner chooses the tools, so it works offline. With `LLM_API_KEY` set and AI assist on, an OpenAI-compatible model plans via function calling (max 6 steps).
+- **Guarded like the rest of Scopelight:** the model may only orchestrate tools. Its final answer is checked, and any quote, date or amount not found in the request or a tool result causes the answer to be replaced with a verified summary built from the tool results. The model can't apply a reply the user didn't give. Errors and timeouts fall back to the planner.
+
+## Workspace extras
+
+- **Guided demo:** "▶ Guided demo" (or `/app?demo=1`) plays the whole story in 7 captioned steps: vague request → review → evidence → questions → client reply → agent. Esc exits.
+- **Export:** the brief as `.md`, PDF (print dialog) or Word (`.doc`).
+- **Share link:** copies `/app#r=…` with the request compressed into the URL fragment. Fragments aren't sent to the server, so nothing is stored, but the link itself contains the request.
+- **History:** the last 8 reviews, kept only in this browser (`localStorage`), with a clear button.
+- **Voice input:** a mic button where the browser supports the Web Speech API. The browser's speech service may process the audio.
+- **Accuracy dashboard:** `/eval` shows the golden-set metrics live: tiles, accuracy by field, confusion matrix and disagreements.
 
 ## Labelling rules
 
@@ -94,7 +125,9 @@ python -m pytest -q
 python scripts/eval.py --verbose
 ```
 
-There are 45 unit tests. They cover the verifier, hedges, negation, dates, budget, the PS example, prompt injection, edge inputs (empty, 20k chars, Hinglish, bullets, two projects), LLM timeout and malformed-JSON fallback, invented, paraphrased and upgraded LLM claims, the reply loop and the API.
+There are 60 tests. They cover the verifier, hedges, negation, dates, budget, the PS example, prompt injection, edge inputs (empty, 20k chars, Hinglish, bullets, two projects), LLM timeout and malformed-JSON fallback, invented, paraphrased and upgraded LLM claims, the reply loop, the agent (routing, grounded answers, a fake model that invents facts or calls unknown tools, step limit, fallback), rate limiting and the API.
+
+**CI** (`.github/workflows/ci.yml`) runs the tests and `scripts/eval.py --strict` on every push (the build fails if any metric misses its target, and the metrics land in the job summary). It also builds the Docker image and smoke-tests the running container.
 
 **Golden set** (`evals/golden.jsonl`, 25 hand-labelled requests, 275 slot labels):
 
@@ -120,26 +153,35 @@ app/engine/llm.py        optional OpenAI-compatible extractor
 app/engine/verify.py     quote verification, status re-check, merge, grounding
 app/engine/compose.py    brief, checklist, questions
 app/engine/pipeline.py   review + client-reply update
-app/static/              landing.html (/), app.html (/app), app.js, theme.js, styles.css (no build step)
+app/engine/agent.py      intake agent: tools, planner, LLM tool-calling loop, answer check
+app/engine/evaluate.py   golden-set metrics (CLI, /api/eval, CI)
+app/static/              landing.html (/), app.html (/app), eval.html (/eval), app.js, app-extras.js,
+                         scene3d.js, models3d.js, fx.js, theme.js, styles.css, icons (no build step)
+.github/workflows/ci.yml tests + eval gate + Docker smoke test
+render.yaml              one-click Render deploy
 tests/  evals/golden.jsonl  scripts/eval.py
 ```
 
 ## Deploy
 
+**Render (recommended, free plan):** in the Render dashboard choose **New → Blueprint**, pick this repository, and confirm. `render.yaml` builds the Dockerfile, health-checks `/api/health` and sets `TRUST_PROXY=1` and the rate limit. To turn on AI assist and the AI agent, add `LLM_API_KEY` in the service's Environment tab. Never commit keys.
+
+**Anywhere with Docker** (Railway, Fly.io, a VM):
+
 ```bash
-docker build -t briefready .
+docker build -t scopelight .
 ```
 
 ```bash
-docker run -p 8000:8000 -e LLM_API_KEY=... briefready
+docker run -p 8000:8000 -e TRUST_PROXY=1 -e LLM_API_KEY=... scopelight
 ```
 
-The container honours `$PORT` (Render, Railway, Fly.io). It is stateless and has no database.
+The container honours `$PORT`, has a `HEALTHCHECK`, runs as a non-root user, and is stateless with no database. The rate limiter is in memory, so it's per instance. Use a shared store if you scale out.
 
 ## Responsible design
 
-- **Privacy:** nothing is stored. With AI assist on, the request is sent to the configured provider, and the UI says so.
-- **Security:** 20k-char input limit, request treated as data, secrets only via env vars, 20 s LLM timeout, CORS off unless `CORS_ORIGINS` is set, `nosniff` and `no-store` headers.
+- **Privacy:** nothing is stored on the server. With AI assist on, the request is sent to the configured provider, and the UI says so. History stays in the user's browser; share links carry the text in the URL fragment, and the UI warns about this.
+- **Security:** per-IP rate limiting on the API, 20k-char input limit, request treated as data, secrets only via env vars, 20 s LLM timeout, CORS off unless `CORS_ORIGINS` is set, `nosniff` and `no-store` headers.
 - **Human oversight:** every output is a draft. The tool never contacts the client.
 - **Accessibility:** status is shown as text labels as well as colour, tabs are keyboard-navigable (arrow keys), results are `aria-live`, focus is visible, reduced motion is respected, and light and dark themes are supported.
 - **Limitations:** the rules are English-first, with a few Hinglish words. Sarcasm and implied requirements are missed. Features outside the lexicon need AI assist or lexicon growth. "user-friendly"/"simple" flag design as Unclear even when used about a feature.

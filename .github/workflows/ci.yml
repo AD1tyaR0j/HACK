@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Golden-set evaluation (fails if any metric misses its target)
+        run: python scripts/eval.py --verbose --strict --json eval-results.json
+      - name: Add metrics to the job summary
+        if: always()
+        run: python scripts/eval.py >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: eval-results.json
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t scopelight .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name app -p 8000:8000 scopelight
+          for i in $(seq 1 20); do curl -fsS localhost:8000/api/health && break; sleep 1; done
+          curl -fsS -X POST localhost:8000/api/review -H 'content-type: application/json' \
+            -d '{"text":"Build a modern website quickly"}' | grep -q '"confirmed":1'
+          curl -fsS localhost:8000/api/eval | grep -q '"passed"'
+          docker logs app

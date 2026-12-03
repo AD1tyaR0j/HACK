@@ -72,6 +72,31 @@ class OpenAICompatible:
             raise LLMError("unexpected provider response") from e
 
 
+    def chat(self, messages: list[dict], tools: list[dict]) -> dict:
+        """One tool-calling turn. Returns the assistant message dict."""
+        try:
+            r = httpx.post(
+                f"{self.base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {self.api_key}"},
+                json={"model": self.model, "temperature": 0, "messages": messages, "tools": tools,
+                      "tool_choice": "auto"},
+                timeout=self.timeout,
+            )
+        except httpx.TimeoutException as e:
+            raise LLMError("timed out") from e
+        except httpx.HTTPError as e:
+            raise LLMError(f"network error: {type(e).__name__}") from e
+        if r.status_code != 200:
+            raise LLMError(f"provider returned HTTP {r.status_code}")
+        try:
+            msg = r.json()["choices"][0]["message"]
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            raise LLMError("unexpected provider response") from e
+        if not isinstance(msg, dict):
+            raise LLMError("unexpected provider response")
+        return msg
+
+
 def from_env() -> OpenAICompatible | None:
     key = os.getenv("LLM_API_KEY", "").strip()
     if not key:

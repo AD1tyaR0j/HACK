@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0: AI agent, guided demo, deploy, CI, export/history/voice
+
+- **AI intake agent** (`/api/agent`, Agent tab): six tools, a deterministic planner (offline) or an OpenAI-compatible model with function calling. Live tool trace. Final answers are checked, and invented quotes, dates or amounts cause a verified fallback summary.
+- **Guided demo**: 7 captioned steps from vague request to agent answer (`/app?demo=1`). Kept out of history.
+- **Deploy**: `render.yaml` blueprint, Docker `HEALTHCHECK`, per-IP rate limiting (`RATE_LIMIT_PER_MIN`, `TRUST_PROXY`), version in `/api/health`.
+- **Automated checks**: GitHub Actions runs pytest, the strict golden-set eval gate (metrics in the job summary, results artifact), and a Docker build with container smoke test. Live `/eval` dashboard.
+- **Export / share / history / voice**: PDF and Word export, compressed share links in the URL fragment, last 8 reviews in localStorage, Web Speech voice input.
+- Tests: 45 → 60.
+
 ## 0.5.0: renamed to Scopelight, new colours, icon and animations
 
 - Renamed BriefReady → Scopelight across the site, API title, manifest and docs.
