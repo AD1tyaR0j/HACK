@@ -109,6 +109,7 @@ function render(r) {
   $("#n-missing").textContent = c.missing;
   countUp($("#ready-n"), c.confirmed);
   $("#ring").style.setProperty("--p", Math.round((c.confirmed / r.slots.length) * 100));
+  $("#ring").classList.toggle("done", c.confirmed === r.slots.length);
   $("#ring").setAttribute("aria-label", `${c.confirmed} of ${r.slots.length} fields confirmed`);
   $("#ready-text").textContent = c.confirmed === r.slots.length
     ? "Every field is backed by the client's own words."

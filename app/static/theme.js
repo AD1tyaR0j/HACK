@@ -1,6 +1,6 @@
 // Theme: follows the OS by default; the toggle stores an explicit choice per browser.
 (function () {
-  var KEY = "briefready-theme";
+  var KEY = "scopelight-theme";
   var root = document.documentElement;
   try { var saved = localStorage.getItem(KEY); if (saved) root.setAttribute("data-theme", saved); } catch (e) {}
   function current() {

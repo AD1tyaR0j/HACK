@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0: renamed to Scopelight, new colours, icon and animations
+
+- Renamed BriefReady → Scopelight across the site, API title, manifest and docs.
+- New sky-blue/cyan palette (light and dark); status colours unchanged.
+- New icon: spotlight beam over three status-coloured brief lines. SVG, 32/180/192/512 px PNGs, maskable icon, web manifest, `/favicon.ico`.
+- Animations: logo bars slide in and the beam sweeps; scroll progress bar; drifting aurora and a pointer spotlight in the hero; shimmering headline; marquee of example phrases with their labels; light sweep on primary buttons; flowing CTA gradient; pulsing section markers; readiness ring glows at 11/11. All off with reduced motion.
+
 ## 0.4.0: 3D models for each idea
 
 - 10 procedural 3D models on the landing page (pages, people, clock, medal, chat bubble, magnifier, paper plane, quote marks, template, shield), built in code with no external model files.

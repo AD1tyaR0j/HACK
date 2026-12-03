@@ -6,10 +6,10 @@
 import * as THREE from "./vendor/three.module.min.js";
 
 const PAL = {
-  light: { accent: "#5b50e6", ok: "#22a05a", warn: "#e0a21a", miss: "#d64545", paper: "#ffffff", ink: "#3d3f47",
-    soft: "#d9d5ff", line: "#d8d5ce", shadow: 0.28, hemiSky: "#ffffff", hemiGround: "#d8d4ca" },
-  dark: { accent: "#8b84ff", ok: "#3fbf6c", warn: "#e8b03a", miss: "#e06060", paper: "#e9e8f2", ink: "#2a2b35",
-    soft: "#4b4690", line: "#a9a8b6", shadow: 0.55, hemiSky: "#c9c6ff", hemiGround: "#1a1b22" },
+  light: { accent: "#0b63ce", ok: "#22a05a", warn: "#e0a21a", miss: "#d64545", paper: "#ffffff", ink: "#3d3f47",
+    soft: "#cfe6ff", line: "#d8d5ce", shadow: 0.28, hemiSky: "#ffffff", hemiGround: "#d8d4ca" },
+  dark: { accent: "#4cc2ff", ok: "#3fbf6c", warn: "#e8b03a", miss: "#e06060", paper: "#e8eef7", ink: "#2a2b35",
+    soft: "#1d4f7a", line: "#a9a8b6", shadow: 0.55, hemiSky: "#bfe6ff", hemiGround: "#1a1b22" },
 };
 const isDark = () => {
   const t = document.documentElement.getAttribute("data-theme");
@@ -193,7 +193,7 @@ const BUILD = {
     g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals();
     const pm = M.soft.clone(); pm.flatShading = true; pm.side = THREE.DoubleSide;
     const mesh = new THREE.Mesh(g, pm); plane.add(mesh);
-    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: "#5b50e6", transparent: true, opacity: 0.6 }));
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: "#0b63ce", transparent: true, opacity: 0.6 }));
     plane.add(edge);
     plane.rotation.y = Math.PI / 2 - 0.35;
     plane.scale.setScalar(1.35);
@@ -274,7 +274,7 @@ function makeView(el) {
   const scene = new THREE.Scene();
   const hemi = new THREE.HemisphereLight("#ffffff", "#d8d4ca", 1.6);
   const key = new THREE.DirectionalLight("#ffffff", 2.2); key.position.set(2.5, 3, 4);
-  const rim = new THREE.DirectionalLight("#b9b3ff", 0.9); rim.position.set(-3, 1, -2);
+  const rim = new THREE.DirectionalLight("#9fd8ff", 0.9); rim.position.set(-3, 1, -2);
   scene.add(hemi, key, rim);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   camera.position.set(0, 0.25, 6.4); camera.lookAt(0, 0, 0);

@@ -2,6 +2,28 @@
 (function () {
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // ---- scroll progress bar in the nav
+  var bar = document.querySelector(".nav .progress");
+  if (bar) {
+    var onScroll = function () {
+      var max = document.documentElement.scrollHeight - innerHeight;
+      bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, scrollY / max) : 0) + ")";
+    };
+    addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  }
+
+  // ---- hero spotlight that follows the pointer (the "light" in Scopelight)
+  var hero = document.querySelector(".hero");
+  if (hero && !reduce && matchMedia("(hover: hover)").matches) {
+    hero.addEventListener("pointermove", function (e) {
+      var r = hero.getBoundingClientRect();
+      hero.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      hero.style.setProperty("--my", (e.clientY - r.top) + "px");
+      hero.classList.add("lit");
+    });
+    hero.addEventListener("pointerleave", function () { hero.classList.remove("lit"); });
+  }
+
   // ---- scroll reveal: elements fade/rise in as they enter the viewport
   var targets = document.querySelectorAll(
     ".section .eyebrow, .section h2, .section .lede, .section .card, .callout, .fields, .cta-band");
@@ -42,5 +64,5 @@
   }
   function scan() { document.querySelectorAll(".tilt").forEach(bind); }
   scan();
-  window.BriefReadyFX = { scan: scan };
+  window.ScopelightFX = { scan: scan };
 })();

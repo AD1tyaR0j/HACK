@@ -1,4 +1,4 @@
-// BriefReady 3D "sorting" scene.
+// Scopelight 3D "sorting" scene.
 // Words from a messy client request swirl in a cloud, then fly (flipping, changing colour) onto
 // three shelves: Confirmed, Unclear and Missing. Missing slots appear as dashed "?" chips.
 // Runs on any <canvas data-scene>. Pauses off-screen; static frame with reduced motion;
@@ -19,15 +19,15 @@ const COLUMNS = [
 ];
 const PALETTES = {
   light: {
-    fog: "#f7f6f3", particle: "#4338ca",
-    neutral: { bg: "#ffffff", fg: "#2a2b33", border: "#d3d0c9", dot: "#b9b6ae" },
+    fog: "#f4f7fb", particle: "#0b63ce",
+    neutral: { bg: "#ffffff", fg: "#1e293b", border: "#c8d2e0", dot: "#a9b5c7" },
     confirmed: { bg: "#dcf5e4", fg: "#14532d", border: "#22a05a", dot: "#22a05a" },
     unclear: { bg: "#fdf0cc", fg: "#6b4300", border: "#d69200", dot: "#d69200" },
     missing: { bg: "rgba(253,228,228,0.92)", fg: "#7f1d1d", border: "#d64545", dot: "#d64545" },
   },
   dark: {
-    fog: "#0e0f13", particle: "#8b84ff",
-    neutral: { bg: "#23242d", fg: "#e6e6ee", border: "#3a3b47", dot: "#5b5d6b" },
+    fog: "#0a0f1a", particle: "#4cc2ff",
+    neutral: { bg: "#1a2538", fg: "#e7eef8", border: "#30405e", dot: "#56657f" },
     confirmed: { bg: "#12301f", fg: "#a7ecc0", border: "#3fbf6c", dot: "#3fbf6c" },
     unclear: { bg: "#352708", fg: "#ffd98a", border: "#e0a526", dot: "#e0a526" },
     missing: { bg: "rgba(54,21,21,0.94)", fg: "#ffb4b4", border: "#e06060", dot: "#e06060" },
