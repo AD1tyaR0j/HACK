@@ -393,3 +393,15 @@ kbd { font-family: var(--mono); font-size: .75rem; padding: 1px 6px; border-radi
   .rise, .field, .item, .results .overview, .results .panes, .scene-ui .live .dot { animation: none !important; }
   .ring { transition: none; }
 }
+
+/* =====================================================================
+   3D MODELS (models3d.js draws into these slots from one shared canvas)
+   ===================================================================== */
+.models-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 15; }
+.model-slot { position: relative; }
+html.models-ready .model-slot { height: 136px; margin: -12px -12px 8px; }
+html.models-ready .model-slot > .ic { display: none; }
+html.models-ready .step .model-slot { height: 150px; margin-bottom: 4px; }
+html.models-ready .guarantee { grid-template-columns: 92px 1fr; align-items: center; }
+html.models-ready .guarantee .model-slot { height: 92px; margin: -10px 0 -10px -8px; }
+@media (max-width: 560px) { html.models-ready .model-slot { height: 120px; } }
