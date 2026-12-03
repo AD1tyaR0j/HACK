@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BriefReady Workspace</title>
+  <meta name="description" content="Review a client request: confirmed, unclear and missing details, an editable brief, a checklist and questions to send.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234338ca'/%3E%3Cpath d='M9 17l4 4 10-10' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/theme.js"></script>
+</head>
+<body>
+  <a class="skip" href="#results">Skip to results</a>
+  <header class="nav">
+    <div class="nav-in">
+      <a class="brand" href="/">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        BriefReady
+      </a>
+      <div class="nav-links">
+        <span id="health" class="badge"><span class="dot"></span><span>Checking…</span></span>
+        <button type="button" class="icon-btn btn-ghost" data-theme-toggle aria-label="Toggle dark mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <a class="hide-sm" href="/">About</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="card composer" aria-labelledby="in-h">
+      <div class="composer-head">
+        <h1 id="in-h">Paste the client's request</h1>
+        <div class="samples" role="group" aria-label="Sample requests">
+          <span class="muted small">Samples:</span>
+          <button type="button" class="chip" data-sample="vague">Vague</button>
+          <button type="button" class="chip" data-sample="clear">Mostly clear</button>
+          <button type="button" class="chip" data-sample="adversarial">Adversarial</button>
+        </div>
+      </div>
+      <label for="req" class="sr-only">Client request</label>
+      <textarea id="req" rows="6" maxlength="20000" placeholder="e.g. Hey! Need a modern website for my yoga studio asap, maybe with online booking…"></textarea>
+      <div class="composer-foot">
+        <div class="row">
+          <label class="switch">
+            <input type="checkbox" id="use-llm" role="switch" disabled>
+            <span>AI assist</span>
+          </label>
+          <span id="llm-note" class="muted small">Not configured. The offline rules engine is used.</span>
+        </div>
+        <div class="row">
+          <span id="count" class="muted small">0 / 20,000</span>
+          <span class="muted small hide-sm"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+          <button type="button" id="go" class="primary btn-lg">Review request</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="empty" class="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>
+      <h2>Your brief will appear here</h2>
+      <p>Paste a request or pick a sample above. Nothing you paste is stored.</p>
+    </section>
+
+    <section id="results" class="results" hidden aria-live="polite" aria-busy="false">
+      <div class="overview">
+        <div class="card score">
+          <div class="ring" id="ring" role="img" aria-label="Brief readiness"><div class="ring-in"><b id="ready-n">0</b><span>of 11 confirmed</span></div></div>
+          <div>
+            <h2>Brief readiness</h2>
+            <p id="ready-text">Fields backed by the client's own words.</p>
+          </div>
+          <div class="tally">
+            <span class="label confirmed"><span id="n-confirmed">0</span> confirmed</span>
+            <span class="label unclear"><span id="n-unclear">0</span> unclear</span>
+            <span class="label missing"><span id="n-missing">0</span> missing</span>
+          </div>
+        </div>
+        <div class="card fieldgrid-card">
+          <div class="fieldgrid-head">
+            <h2>All 11 fields</h2>
+            <div class="row" style="gap:6px">
+              <span id="mode" class="badge"></span>
+              <span id="grounding" class="badge ok"></span>
+            </div>
+          </div>
+          <div id="fieldgrid" class="fieldgrid"></div>
+        </div>
+      </div>
+      <ul id="warnings" class="warnings" hidden></ul>
+
+      <div class="panes">
+        <section class="card pane pane-left" aria-labelledby="orig-h">
+          <div class="pane-head">
+            <h2 id="orig-h">Original request</h2>
+            <div class="legend" aria-hidden="true">
+              <span class="hl confirmed">confirmed</span>
+              <span class="hl unclear">unclear</span>
+              <span class="hl excluded">out of scope</span>
+              <span class="vague-u">vague</span>
+            </div>
+          </div>
+          <div id="original" class="original" tabindex="0" aria-label="Original request with highlights"></div>
+          <p class="muted small" style="margin-top:10px">Click any item on the right to see where it came from.</p>
+        </section>
+
+        <section class="card pane">
+          <div class="tabs" role="tablist" aria-label="Results">
+            <button role="tab" id="tab-review" aria-controls="p-review" aria-selected="true">Review <span class="count" id="c-review"></span></button>
+            <button role="tab" id="tab-brief" aria-controls="p-brief" aria-selected="false" tabindex="-1">Brief</button>
+            <button role="tab" id="tab-checklist" aria-controls="p-checklist" aria-selected="false" tabindex="-1">Checklist <span class="count" id="c-checklist"></span></button>
+            <button role="tab" id="tab-questions" aria-controls="p-questions" aria-selected="false" tabindex="-1">Questions <span class="count" id="c-questions"></span></button>
+            <button role="tab" id="tab-reply" aria-controls="p-reply" aria-selected="false" tabindex="-1">Client reply</button>
+          </div>
+
+          <div role="tabpanel" id="p-review" aria-labelledby="tab-review"></div>
+
+          <div role="tabpanel" id="p-brief" aria-labelledby="tab-brief" hidden>
+            <div class="panel-bar"><p>Editable draft. Only confirmed values are filled in.</p>
+              <div class="row" style="gap:8px">
+                <button type="button" data-download="brief">Download .md</button>
+                <button type="button" class="primary" data-copy="brief">Copy brief</button>
+              </div></div>
+            <label for="brief" class="sr-only">Brief (markdown)</label>
+            <textarea id="brief" rows="18" spellcheck="true"></textarea>
+          </div>
+
+          <div role="tabpanel" id="p-checklist" aria-labelledby="tab-checklist" hidden>
+            <div class="panel-bar"><p>Build items come from confirmed deliverables only.</p>
+              <button type="button" class="primary" data-copy="checklist">Copy as markdown</button></div>
+            <ul id="checklist" class="checklist"></ul>
+          </div>
+
+          <div role="tabpanel" id="p-questions" aria-labelledby="tab-questions" hidden>
+            <div class="panel-bar"><p>Ordered by what blocks work most. Click a question to edit it.</p>
+              <button type="button" class="primary" data-copy="questions">Copy as message</button></div>
+            <ol id="questions" class="questions"></ol>
+            <details style="margin-top:14px"><summary class="small muted" style="cursor:pointer">Preview message</summary>
+              <div id="preview" class="preview"></div></details>
+          </div>
+
+          <div role="tabpanel" id="p-reply" aria-labelledby="tab-reply" hidden>
+            <p class="muted small">Paste the client's answers. Numbered answers (“1. …”) are matched to your questions. Newer answers replace older ones.</p>
+            <label for="reply" class="sr-only">Client reply</label>
+            <textarea id="reply" rows="6" placeholder="1. Home, About, Services, Contact&#10;2. Contact form and booking&#10;3. Live by 20 January 2027"></textarea>
+            <div class="row" style="justify-content:flex-end"><button type="button" id="update" class="primary">Update brief</button></div>
+            <div id="diff"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <footer class="app-foot muted small">BriefReady makes drafts only. Review everything before sending it to a client.</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>

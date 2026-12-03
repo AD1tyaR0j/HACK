@@ -47,8 +47,13 @@ def update(req: UpdateRequest) -> UpdateResponse:
 
 
 @app.get("/", include_in_schema=False)
-def index() -> FileResponse:
-    return FileResponse(STATIC / "index.html")
+def landing() -> FileResponse:
+    return FileResponse(STATIC / "landing.html")
+
+
+@app.get("/app", include_in_schema=False)
+def workspace() -> FileResponse:
+    return FileResponse(STATIC / "app.html")
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
