@@ -10,7 +10,7 @@ from .text import Clause, segment, subclauses
 NEG_SLOTS = {"features", "platform"}
 # vague groups that also create an Unclear item in their slot
 VAGUE_ITEM_SLOTS = {"design", "deadline", "budget", "pages"}
-_STYLE_WHY = L.VAGUE[0].why
+_DESIGN_WHYS = {g.why for g in L.VAGUE if g.slot == "design"}
 
 
 # --------------------------------------------------------------------------- status
@@ -47,7 +47,7 @@ def _is_pure_hedge(t: str) -> bool:
     return not re.search(r"\w", rest)
 
 
-def assess(clause: Clause, start: int, end: int, slot: str) -> tuple[Status, str, bool]:
+def assess(clause: Clause, start: int, end: int, slot: str, asked: bool = False) -> tuple[Status, str, bool]:
     """Decide Confirmed/Unclear (and exclusion) for a value span inside a clause.
 
     Shared by the rules extractor and the LLM verifier, so the LLM can never upgrade a status.
@@ -58,6 +58,8 @@ def assess(clause: Clause, start: int, end: int, slot: str) -> tuple[Status, str
         return Status.unclear, f'Hedged: "{hedge.group(0)}"', False
 
     value = clause.text[start - clause.start:end - clause.start]
+    if asked and slot not in NEG_SLOTS | {"project_type"}:
+        return Status.unclear, "Asked as a question, not stated", False
     if slot == "deadline":
         if L.REL_DATE.search(value):
             return Status.unclear, "Relative date: needs a calendar date", False
@@ -92,7 +94,7 @@ class _Builder:
         val = (value if value is not None else self.text[start:end]).strip(" ,:;-")
         if not val:
             return
-        st, rs, excl = assess(clause, start, end, slot)
+        st, rs, excl = assess(clause, start, end, slot, asked=is_question(self.text, clause))
         if status is not None and not (st == Status.unclear and status == Status.confirmed):
             # caller may only downgrade, never upgrade a hedged value
             st, rs = status, reason or rs
@@ -105,6 +107,10 @@ class _Builder:
             evidence=Evidence(quote=clause.text, start=clause.start, end=clause.end),
             value_span=Span(start=start, end=end), reason=rs, excluded=excl, source="rules",
         ))
+
+
+def is_question(text: str, clause: Clause) -> bool:
+    return text[clause.end:clause.end + 3].lstrip(" ").startswith("?")
 
 
 def _spans(pattern: re.Pattern[str], clause: Clause):
@@ -151,7 +157,7 @@ def extract(text: str) -> tuple[list[Item], list[VagueTerm], list[str]]:
         for v in vague:
             if v.slot in VAGUE_ITEM_SLOTS and c.start <= v.start < c.end and v.slot != "design":
                 b.add(v.slot, c, v.start, v.end, status=Status.unclear, reason=v.why)
-            elif v.slot == "design" and v.why == _STYLE_WHY and c.start <= v.start < c.end:
+            elif v.slot == "design" and v.why in _DESIGN_WHYS and c.start <= v.start < c.end:
                 b.add("design", c, v.start, v.end, status=Status.unclear, reason=v.why)
 
     if quarantined:
@@ -267,7 +273,7 @@ def _design(b: _Builder, c: Clause) -> None:
     for a, e, m in _spans(L.DESIGN_CONCRETE, c):
         tok = m.group(0)
         if re.fullmatch(r"[\w-]+\.(?:com|in|io|co|org|net|app|dev)", tok, re.I):
-            if hostingish or b.text[max(0, a - 1):a] == "@":
+            if hostingish or L.OWNED_DOMAIN.search(c.text) or b.text[max(0, a - 1):a] == "@":
                 continue
         got = True
         b.add("design", c, a, e)
@@ -282,6 +288,8 @@ def _design(b: _Builder, c: Clause) -> None:
 def _hosting(b: _Builder, c: Clause) -> None:
     m = L.HOSTING.search(c.text)
     if not m:
+        if L.OWNED_DOMAIN.search(c.text):
+            b.add("hosting", c, c.start, c.end)
         return
     if L.HOSTING_CONCRETE.search(c.text):
         b.add("hosting", c, c.start, c.end)

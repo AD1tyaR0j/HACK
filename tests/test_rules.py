@@ -120,3 +120,30 @@ def test_every_item_is_grounded():
     for i in r.items:
         assert r.original[i.evidence.start:i.evidence.end] == i.evidence.quote
         assert r.original[i.value_span.start:i.value_span.end].strip(" ,:;-") == i.value
+
+
+# --- regressions found by the golden-set eval (see CHANGELOG) ---
+def test_landing_page_is_project_type_not_pages():
+    r = review("A landing page for our product launch.")
+    assert status_of(r, "project_type") == Status.confirmed
+    assert status_of(r, "pages") == Status.missing
+
+
+def test_hedge_spans_with():
+    r = review("Possibly something with payments.")
+    assert status_of(r, "features") == Status.unclear
+
+
+def test_owned_domain_is_hosting_not_design():
+    r = review("I already own coachmira.com.")
+    assert status_of(r, "hosting") == Status.confirmed
+    assert status_of(r, "design") == Status.missing
+
+
+def test_question_is_not_a_confirmation():
+    r = review("Done when it ranks on Google? Do you use WordPress?")
+    assert status_of(r, "approval") == Status.unclear
+
+
+def test_my_assistant_provides_content():
+    assert status_of(review("My assistant will provide the text."), "content") == Status.confirmed

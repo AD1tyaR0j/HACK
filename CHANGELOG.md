@@ -1,0 +1,29 @@
+# Changelog
+
+Golden-set metrics are re-run after every engine change (`python scripts/eval.py`).
+
+## 0.1.1: fixes from the first golden-set run
+
+Baseline (0.1.0, 25 requests): accuracy 97.1% · missing recall 99.4% · confirmed precision 95.0% · grounding 100% · invented 0.
+
+| Disagreement found | Fix |
+|---|---|
+| "landing page" counted as a page | Removed `landing` from page names. It stays a project type |
+| "Possibly something with payments" → payments Confirmed | `with` no longer splits hedge scope |
+| "My assistant will provide the text" → content Unclear | Content owner accepts "my/our <role>" |
+| "I already own coachmira.com" → design Confirmed, hosting Missing | Owned domain tokens count as hosting evidence and are excluded from design references |
+| "shopify store" → project type Missing | Added `store`, `shop`, `webshop` |
+| "simple website" → design Missing | Usability words (simple, user-friendly) now create an Unclear design item |
+| "Done when it ranks on Google? Not sure." → approval Confirmed | Clauses ending in `?` are Unclear ("Asked as a question") |
+
+After: accuracy **99.6%** · missing recall **99.4%** · confirmed precision **100%** · grounding **100%** · invented **0**.
+Known trade-off: "user-friendly and fast" now flags design as Unclear (1 remaining disagreement).
+Regression tests were added for each fix.
+
+## 0.1.0: first build
+
+- Rules engine: segmentation with offsets, 11 slots, hedge scoping, negation → exclusions, absolute/relative dates, money, vague-term lexicon, prompt-injection quarantine.
+- Optional OpenAI-compatible LLM extractor; every claim verified (quote found, value found, status recomputed). Falls back to rules on timeout or malformed JSON.
+- Template brief, checklist and up to 7 prioritised questions.
+- Client-reply loop with supersession, numbered-answer mapping and brief diff.
+- Two-pane UI with highlights, tabs, copy buttons, light/dark themes.

@@ -9,7 +9,7 @@ from typing import Any
 
 from . import lexicon as L
 from .models import Evidence, Item, Span, Status
-from .rules import assess
+from .rules import assess, is_question
 from .text import Clause, find_quote, segment
 
 
@@ -52,7 +52,7 @@ def verify_llm_items(text: str, raw: list[Any]) -> tuple[list[Item], list[str]]:
         else:
             value_fixed += 1
             vs, ve = qs, qe
-        status, reason, excluded = assess(clause, vs, ve, slot)
+        status, reason, excluded = assess(clause, vs, ve, slot, asked=is_question(text, clause))
         if claimed == "unclear" and status == Status.confirmed and not excluded:
             status = Status.unclear
             reason = str(r.get("reason") or "Flagged as unclear by AI assist")[:200]

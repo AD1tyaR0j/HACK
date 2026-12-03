@@ -118,6 +118,7 @@ VAGUE: list[VagueGroup] = [
 PROJECT_TYPE = rx(
     "website", "web site", "site", "web app", "web application", "webapp", "mobile app",
     "android app", "ios app", "iphone app", "app", "application", "online store", "online shop",
+    "store", "shop", "webshop", "shopify store",
     "e-commerce site", "e-commerce store", "ecommerce site", "ecommerce store", "ecommerce website",
     "e-commerce website", "e-commerce", "ecommerce", "landing page", "portfolio site",
     "portfolio website", "dashboard", "saas", "chatbot", "browser extension", "chrome extension",
@@ -130,7 +131,7 @@ PAGE_NAMES = (
     "home", "homepage", "about", "about us", "services", "service", "gallery", "contact", "contact us",
     "portfolio", "blog", "faq", "faqs", "pricing", "team", "our team", "testimonials", "shop", "menu",
     "careers", "products", "product", "events", "news", "login", "signup", "checkout", "cart", "profile",
-    "settings", "dashboard", "landing", "privacy policy", "terms",
+    "settings", "dashboard", "privacy policy", "terms",
 )
 NAMED_PAGE = re.compile(
     r"\b(?:" + "|".join(sorted(map(re.escape, PAGE_NAMES), key=len, reverse=True)) + r")\s+(?:pages?|screens?)\b",
@@ -215,7 +216,7 @@ CONTENT_NOUN = re.compile(
     r"(?!\s+(?:gallery|galleries|form|page|upload|slider|grid))",
     re.I)
 CONTENT_OWNER = re.compile(
-    r"\b(?:we|i|our team|my team|client|they|he|she)\s*(?:'ll|'ve|'d|\s+will|\s+can|\s+would|\s+already|"
+    r"\b(?:we|i|our team|my team|client|they|he|she|(?:my|our)\s+[a-z]+)\s*(?:'ll|'ve|'d|\s+will|\s+can|\s+would|\s+already|"
     r"\s+have|\s+has|\s+shall)?\s*(?:\s+\w+){0,2}?\s+(?:provide|send|supply|give|write|share|have|own|handle|"
     r"create|prepare|shoot|take)\b"
     r"|\b(?:you|your team)\s*(?:'ll|\s+will|\s+can|\s+should|\s+need\s+to|\s+have\s+to|\s+must)?\s*"
@@ -232,7 +233,7 @@ HOSTING = rx(
 HOSTING_CONCRETE = re.compile(
     r"\b(?:aws|vercel|netlify|godaddy|hostinger|bluehost|namecheap|cloudflare|digitalocean|heroku|"
     r"railway|cpanel)\b|\b[\w-]+\.(?:com|in|io|co|org|net|app|dev)\b"
-    r"|\b(?:we|i)\s+(?:already\s+)?(?:have|own|bought|purchased|registered)\b|\bour\s+(?:own\s+)?(?:domain|hosting|server)\b"
+    r"|\b(?:we|i)\s+(?:already\s+)?(?:have|own|bought|purchased|registered)\b(?=.*\b(?:domain|hosting|server|[\w-]+\.(?:com|in|io|co|org|net|app|dev))\b)|\bour\s+(?:own\s+)?(?:domain|hosting|server)\b"
     r"|\b(?:you|your team)\s+(?:will\s+|should\s+|can\s+)?(?:handle|set up|setup|buy|manage|arrange)\b",
     re.I)
 
@@ -248,4 +249,9 @@ INJECTION = re.compile(
     r"|\bsystem prompt\b|\byou are now\b|\bact as\b|\bmark (?:all|every(?:thing)?|each)\b.{0,30}\b(?:confirmed|as)\b"
     r"|\b(?:set|label|treat)\b.{0,30}\b(?:everything|all items|all fields)\b.{0,20}\bconfirmed\b"
     r"|\bjailbreak\b|\bdeveloper mode\b",
+    re.I)
+
+# owning a domain token counts as hosting/domain evidence even without the word "domain"
+OWNED_DOMAIN = re.compile(
+    r"\b(?:we|i)\s+(?:already\s+)?(?:have|own|bought|purchased|registered)\b.*?\b([\w-]+\.(?:com|in|io|co|org|net|app|dev))\b",
     re.I)
