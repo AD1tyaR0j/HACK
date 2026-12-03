@@ -40,6 +40,6 @@ def test_update_loop():
 
 
 def test_pages_served():
-    assert "BriefReady" in client.get("/").text
+    assert "Scopelight" in client.get("/").text
     assert 'id="req"' in client.get("/app").text
     assert client.get("/static/app.js").status_code == 200

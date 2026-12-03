@@ -1,8 +1,10 @@
-# BriefReady
+# Scopelight
+
+_Formerly BriefReady._
 
 > Paste a messy client request. Get a draft brief that separates **what the client actually said** from **what still needs their answer**, with no invented facts.
 
-BriefReady checks one pasted request against 11 fixed fields (project type, pages, features, approver, deadline, content, budget, platform, design, hosting, revisions). Each field is labelled **Confirmed**, **Unclear** or **Missing**, quoting the client's exact words. From that it builds an editable brief, a checklist and up to 7 prioritised questions for the client.
+Scopelight checks one pasted request against 11 fixed fields (project type, pages, features, approver, deadline, content, budget, platform, design, hosting, revisions). Each field is labelled **Confirmed**, **Unclear** or **Missing**, quoting the client's exact words. From that it builds an editable brief, a checklist and up to 7 prioritised questions for the client.
 
 ## Quick start
 
@@ -59,6 +61,10 @@ curl -s localhost:8000/api/review -H 'content-type: application/json' -d '{"text
 
 Hedges are scoped to their sub-clause. In "5 pages: Home, About, Contact, maybe a blog", the pages are Confirmed and the blog is Unclear.
 
+## Brand
+
+**Scopelight** shines a light on a client request: what was actually said, and what is still in the dark. The icon (`app/static/icon.svg`, plus PNG sizes and a web manifest) is a spotlight beam falling on three brief lines in the status colours: green (confirmed), amber (unclear) and an outlined red line (missing). The palette is sky blue to cyan; green, amber and red are reserved for statuses.
+
 ## 3D front end
 
 The landing page hero and the empty workspace run a real-time Three.js scene: words from a messy request swirl, then flip and fly onto three shelves (Confirmed, Unclear, Missing), while dashed "?" chips fill the Missing shelf. It pauses when off-screen or in a background tab, shows a still frame with `prefers-reduced-motion`, and falls back to the static HTML example without WebGL or JavaScript. Cards tilt in 3D under the pointer, sections reveal on scroll, and in the workspace the field tiles flip in and the readiness ring animates.
@@ -71,8 +77,8 @@ Three.js (r160, MIT) is bundled in `app/static/vendor/` so the app keeps working
 
 | | |
 |---|---|
-| ![3D hero](screenshots/2-hero-3d-sorted.png) | ![Dark](screenshots/3-hero-3d-dark.png) |
-| ![Workspace](screenshots/5-app-review.png) | ![Mobile](screenshots/6-mobile-3d.png) |
+| ![Hero](screenshots/1-hero.png) | ![Dark](screenshots/2-hero-dark.png) |
+| ![3D models](screenshots/3-models.png) | ![Workspace](screenshots/4-app.png) |
 
 ## Client-reply loop
 

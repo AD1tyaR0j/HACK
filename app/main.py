@@ -1,6 +1,7 @@
-"""BriefReady API + static UI. Stateless: nothing is stored server-side."""
+"""Scopelight API + static UI. Stateless: nothing is stored server-side."""
 from __future__ import annotations
 
+import mimetypes
 import os
 from pathlib import Path
 
@@ -13,8 +14,9 @@ from .engine import llm, pipeline
 from .engine.models import Review, ReviewRequest, UpdateRequest, UpdateResponse
 
 STATIC = Path(__file__).parent / "static"
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
-app = FastAPI(title="BriefReady", version="0.1.0", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Scopelight", version="0.1.0", docs_url="/api/docs", redoc_url=None)
 
 _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 if _origins:
@@ -49,6 +51,11 @@ def update(req: UpdateRequest) -> UpdateResponse:
 @app.get("/", include_in_schema=False)
 def landing() -> FileResponse:
     return FileResponse(STATIC / "landing.html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(STATIC / "icon-32.png", media_type="image/png")
 
 
 @app.get("/app", include_in_schema=False)

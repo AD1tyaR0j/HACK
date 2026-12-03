@@ -3,9 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BriefReady</title>
+  <title>Scopelight</title>
   <meta name="description" content="Paste a messy client request. Get a draft brief that separates what the client actually said from what still needs their answer, with no invented facts.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234338ca'/%3E%3Cpath d='M9 17l4 4 10-10' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <meta name="theme-color" content="#0b63ce">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -19,10 +23,22 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="nav">
+    <div class="progress" aria-hidden="true"></div>
     <div class="nav-in">
       <a class="brand" href="/">
-        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        BriefReady
+        <svg class="logo-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b63ce"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+            <linearGradient id="lg-beam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="15" fill="url(#lg-bg)"/>
+          <path class="lg-beam" d="M14 14 L56 27 L56 56 L27 56 Z" fill="url(#lg-beam)"/>
+          <circle cx="14" cy="14" r="6.5" fill="#fff"/><circle class="lg-lamp" cx="14" cy="14" r="2.6" fill="#0b63ce"/>
+          <rect class="lg-bar b1" x="30" y="31" width="20" height="5.4" rx="2.7" fill="#34d399"/>
+          <rect class="lg-bar b2" x="30" y="39.5" width="14" height="5.4" rx="2.7" fill="#fbbf24"/>
+          <rect class="lg-bar b3" x="31" y="48.6" width="16" height="4.4" rx="2.2" fill="none" stroke="#fecdd3" stroke-width="2.2"/>
+        </svg>
+        <span class="wordmark">Scope<span>light</span></span>
       </a>
       <nav class="nav-links" aria-label="Main">
         <a class="hide-sm" href="#problem">Why</a>
@@ -39,11 +55,12 @@
   <main id="main">
     <!-- HERO -->
     <section class="hero">
+      <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="wrap hero-grid">
         <div>
           <span class="eyebrow rise" style="--d:0ms">For freelancers &amp; small teams</span>
           <h1 class="rise" style="--d:80ms">Turn <em>“build a modern website quickly”</em> into a brief you can actually quote on.</h1>
-          <p class="lede rise" style="--d:180ms">Paste a client's message. BriefReady separates what they <strong>actually said</strong> from what still needs <strong>their answer</strong>, then writes the questions for you. It never fills a gap with a guess.</p>
+          <p class="lede rise" style="--d:180ms">Paste a client's message. Scopelight separates what they <strong>actually said</strong> from what still needs <strong>their answer</strong>, then writes the questions for you. It never fills a gap with a guess.</p>
           <div class="hero-cta rise" style="--d:280ms">
             <a class="btn btn-primary btn-lg" href="/app">
               Try it now
@@ -90,6 +107,12 @@
         </div>
       </div>
     </section>
+
+    <!-- MARQUEE: the kinds of phrases it sorts -->
+    <section class="marquee" aria-label="Examples of phrases Scopelight labels">
+      <div class="mq-track"><span class="mq"><span class="label unclear">Unclear</span>“modern”</span><span class="mq"><span class="label confirmed">Confirmed</span>“15 March 2027”</span><span class="mq"><span class="label unclear">Unclear</span>“ASAP”</span><span class="mq"><span class="label excluded">Out of scope</span>“no login”</span><span class="mq"><span class="label unclear">Unclear</span>“maybe a blog”</span><span class="mq"><span class="label confirmed">Confirmed</span>“Rs. 40,000”</span><span class="mq"><span class="label unclear">Unclear</span>“next Friday”</span><span class="mq"><span class="label missing">Missing</span>Approver</span><span class="mq"><span class="label unclear">Unclear</span>“cheap”</span><span class="mq"><span class="label confirmed">Confirmed</span>“5 pages”</span><span class="mq"><span class="label unclear">Unclear</span>“if possible”</span><span class="mq"><span class="label missing">Missing</span>Hosting</span><span class="mq"><span class="label unclear">Unclear</span>“simple”</span><span class="mq"><span class="label confirmed">Confirmed</span>“WordPress”</span><span class="mq-dup" aria-hidden="true"><span class="mq"><span class="label unclear">Unclear</span>“modern”</span><span class="mq"><span class="label confirmed">Confirmed</span>“15 March 2027”</span><span class="mq"><span class="label unclear">Unclear</span>“ASAP”</span><span class="mq"><span class="label excluded">Out of scope</span>“no login”</span><span class="mq"><span class="label unclear">Unclear</span>“maybe a blog”</span><span class="mq"><span class="label confirmed">Confirmed</span>“Rs. 40,000”</span><span class="mq"><span class="label unclear">Unclear</span>“next Friday”</span><span class="mq"><span class="label missing">Missing</span>Approver</span><span class="mq"><span class="label unclear">Unclear</span>“cheap”</span><span class="mq"><span class="label confirmed">Confirmed</span>“5 pages”</span><span class="mq"><span class="label unclear">Unclear</span>“if possible”</span><span class="mq"><span class="label missing">Missing</span>Hosting</span><span class="mq"><span class="label unclear">Unclear</span>“simple”</span><span class="mq"><span class="label confirmed">Confirmed</span>“WordPress”</span></span></div>
+    </section>
+
 
     <!-- PROBLEM -->
     <section class="section section-alt" id="problem">
@@ -238,7 +261,7 @@
         <div class="cta-band">
           <h2>Stop guessing what the client meant.</h2>
           <p>Paste your next client request and get a brief plus the questions to send back. Drafts only: you review everything before it goes out.</p>
-          <a class="btn btn-lg" href="/app">Open BriefReady</a>
+          <a class="btn btn-lg" href="/app">Open Scopelight</a>
         </div>
       </div>
     </section>
@@ -246,7 +269,7 @@
 
   <footer class="foot">
     <div class="wrap foot-in">
-      <span>BriefReady · stateless, nothing stored · <a href="/api/docs">API docs</a></span>
+      <span>Scopelight · stateless, nothing stored · <a href="/api/docs">API docs</a></span>
       <span>With AI assist on, your request is sent to the configured AI provider. Remove personal details before pasting.</span>
     </div>
   </footer>
