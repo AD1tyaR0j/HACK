@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BriefReady — Grounded Project Briefs from Client Requests</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">BR</div>
+        <div>
+          <h1 class="brand-title">BriefReady</h1>
+          <p class="brand-sub">Grounded draft briefs from raw client requests · Nothing stored</p>
+        </div>
+      </div>
+
+      <div class="topbar-status">
+        <label class="ai-toggle" id="ai-toggle-wrap" title="Optional LLM assist; automatically falls back to offline rules engine">
+          <input type="checkbox" id="use-ai-checkbox" />
+          <span id="ai-toggle-label">AI Assist</span>
+        </label>
+        <span class="pill pill-mode" id="mode-pill">Offline-safe rules engine</span>
+        <span class="pill pill-grounding hidden" id="grounding-pill"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Initial / Editable Input Panel -->
+    <section class="input-card" id="input-section">
+      <div class="input-header">
+        <div>
+          <h2>Paste one client request</h2>
+          <p class="muted">
+            BriefReady separates <strong>Confirmed</strong> facts (quoted word-for-word),
+            <strong>Unclear</strong> phrases, and <strong>Missing</strong> decisions — never guessing.
+          </p>
+        </div>
+        <div class="sample-bar" id="sample-bar">
+          <span class="sample-label">Try an example:</span>
+        </div>
+      </div>
+
+      <textarea
+        id="request-input"
+        class="request-textarea"
+        rows="5"
+        placeholder="Paste a client email, chat message, or brief request here (e.g. 'Build a modern website quickly')..."
+      ></textarea>
+
+      <div class="input-actions">
+        <div class="input-meta">
+          <span id="char-count" class="muted">0 characters</span>
+          <span class="muted">· Press Ctrl+Enter to analyze</span>
+        </div>
+        <div class="action-buttons">
+          <button type="button" class="btn btn-ghost" id="clear-btn">Clear</button>
+          <button type="button" class="btn btn-primary" id="analyze-btn">Generate Draft Brief</button>
+        </div>
+      </div>
+
+      <div class="error-banner hidden" id="error-banner" role="alert"></div>
+    </section>
+
+    <!-- Results Split Workspace -->
+    <section class="workspace hidden" id="workspace-section">
+      <div class="workspace-toolbar">
+        <div class="toolbar-summary" id="toolbar-summary"></div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="edit-original-btn">Edit Request</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="new-request-btn">New Request</button>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <!-- LEFT: Original Request + Highlights + Client Reply -->
+        <aside class="left-pane">
+          <div class="pane-card">
+            <div class="pane-header">
+              <div>
+                <h3>Original Request</h3>
+                <p class="muted small" id="phrase-count-label"></p>
+              </div>
+              <div class="legend" aria-label="Highlight legend">
+                <span class="legend-item"><span class="swatch swatch-confirmed"></span>Confirmed</span>
+                <span class="legend-item"><span class="swatch swatch-unclear"></span>Unclear</span>
+                <span class="legend-item"><span class="swatch swatch-vague"></span>Vague word</span>
+              </div>
+            </div>
+
+            <div class="highlighted-text" id="original-highlighted" tabindex="0"></div>
+            <p class="hint-line">Click any highlighted phrase to inspect its field, or click a Review item on the right to locate its exact quote.</p>
+          </div>
+
+          <!-- Extra Feature: Client-reply update -->
+          <div class="pane-card reply-card" id="reply-card">
+            <div class="pane-header">
+              <div>
+                <h3>Client-Reply Update</h3>
+                <p class="muted small">Paste the client's answers to upgrade Unclear &amp; Missing items with a before/after diff.</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs hidden" id="fill-sample-reply-btn">Load sample reply</button>
+            </div>
+
+            <textarea
+              id="reply-input"
+              class="reply-textarea"
+              rows="4"
+              placeholder="Paste the client's follow-up answers here..."
+            ></textarea>
+
+            <div class="reply-actions">
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="clear-reply-btn">Reset Reply</button>
+              <button type="button" class="btn btn-primary btn-sm" id="apply-reply-btn">Apply Client Reply</button>
+            </div>
+
+            <div class="reply-highlighted-wrap hidden" id="reply-highlighted-wrap">
+              <div class="pane-subhead">
+                <span>Client Reply (grounded quotes)</span>
+                <span class="muted small" id="reply-stats-label"></span>
+              </div>
+              <div class="highlighted-text reply-highlighted" id="reply-highlighted"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT: Review | Brief | Checklist | Questions | Before/After Diff -->
+        <section class="right-pane">
+          <div class="tabs-bar" role="tablist" aria-label="BriefReady output tabs">
+            <button type="button" class="tab-btn active" role="tab" data-tab="review" aria-selected="true">
+              Review <span class="tab-count" id="count-review">0</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" data-tab="brief" aria-selected="false">
+              Brief <span class="tab-count" id="count-brief">11</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" data-tab="checklist" aria-selected="false">
+              Checklist <span class="tab-count" id="count-checklist">0</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" data-tab="questions" aria-selected="false">
+              Questions <span class="tab-count" id="count-questions">0</span>
+            </button>
+            <button type="button" class="tab-btn hidden" role="tab" data-tab="diff" id="tab-btn-diff" aria-selected="false">
+              Before / After <span class="tab-count tab-count-accent" id="count-diff">0</span>
+            </button>
+          </div>
+
+          <!-- TAB 1: REVIEW -->
+          <div class="tab-panel active" id="panel-review" role="tabpanel">
+            <div class="grounding-callout" id="grounding-callout"></div>
+            <div id="review-groups"></div>
+          </div>
+
+          <!-- TAB 2: BRIEF -->
+          <div class="tab-panel hidden" id="panel-brief" role="tabpanel">
+            <div class="panel-actions-bar">
+              <p class="muted small">Assembled strictly from Confirmed items. Unconfirmed fields remain <strong>To be confirmed</strong>. Click any field to edit.</p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-ghost btn-sm" id="reset-brief-btn">Reset Draft</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="copy-brief-md-btn">Copy Markdown</button>
+                <button type="button" class="btn btn-primary btn-sm" id="copy-brief-btn">Copy Brief</button>
+              </div>
+            </div>
+            <div class="brief-editor" id="brief-editor"></div>
+          </div>
+
+          <!-- TAB 3: CHECKLIST -->
+          <div class="tab-panel hidden" id="panel-checklist" role="tabpanel">
+            <div class="panel-actions-bar">
+              <p class="muted small">Deliverables from Confirmed details only, plus open confirmations before kickoff.</p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="copy-checklist-btn">Copy Checklist</button>
+              </div>
+            </div>
+            <div id="checklist-container"></div>
+            <form class="add-checklist-form" id="add-checklist-form">
+              <input type="text" id="new-checklist-input" placeholder="Add a custom checklist item..." maxlength="200" />
+              <select id="new-checklist-section">
+                <option value="confirm_with_client">Confirm with Client</option>
+                <option value="confirmed_scope">Confirmed Scope</option>
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm">Add</button>
+            </form>
+          </div>
+
+          <!-- TAB 4: QUESTIONS -->
+          <div class="tab-panel hidden" id="panel-questions" role="tabpanel">
+            <div class="panel-actions-bar">
+              <div>
+                <p class="muted small">Max 7 prioritised questions ordered by <strong>Scope → Deadline → Content → Nice-to-haves</strong>.</p>
+                <label class="msg-wrap-toggle">
+                  <input type="checkbox" id="wrap-message-checkbox" checked />
+                  <span>Include ready-to-send greeting &amp; sign-off</span>
+                </label>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary btn-sm" id="copy-questions-raw-btn">Copy List</button>
+                <button type="button" class="btn btn-primary btn-sm" id="copy-questions-msg-btn">Copy as Message</button>
+              </div>
+            </div>
+            <div id="questions-container"></div>
+          </div>
+
+          <!-- TAB 5: BEFORE / AFTER DIFF -->
+          <div class="tab-panel hidden" id="panel-diff" role="tabpanel">
+            <div class="panel-actions-bar">
+              <div id="diff-summary-banner" class="diff-summary-banner"></div>
+              <label class="msg-wrap-toggle">
+                <input type="checkbox" id="diff-only-changed-checkbox" checked />
+                <span>Show changed fields only</span>
+              </label>
+            </div>
+            <div id="diff-container"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
