@@ -63,6 +63,8 @@ Hedges are scoped to their sub-clause. In "5 pages: Home, About, Contact, maybe 
 
 The landing page hero and the empty workspace run a real-time Three.js scene: words from a messy request swirl, then flip and fly onto three shelves (Confirmed, Unclear, Missing), while dashed "?" chips fill the Missing shelf. It pauses when off-screen or in a background tab, shows a still frame with `prefers-reduced-motion`, and falls back to the static HTML example without WebGL or JavaScript. Cards tilt in 3D under the pointer, sections reveal on scroll, and in the workspace the field tiles flip in and the readiness ring animates.
 
+The landing page also has 10 small procedural 3D models, one per idea: stacked pages (scope), two people passing a package (responsibilities), a ticking clock (timeline), a medal (definition of done), a typing chat bubble (paste), a magnifier over a highlighted document (review), a paper plane (send), quote marks (quote check), a template with filled and dashed lines (template brief) and a shield (injection-proof). They're built in code (`models3d.js`), drawn by one shared renderer into each slot, animate faster when you hover their card, and fall back to the original icons without WebGL.
+
 Three.js (r160, MIT) is bundled in `app/static/vendor/` so the app keeps working offline.
 
 ## Screens

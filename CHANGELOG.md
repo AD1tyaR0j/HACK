@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0: 3D models for each idea
+
+- 10 procedural 3D models on the landing page (pages, people, clock, medal, chat bubble, magnifier, paper plane, quote marks, template, shield), built in code with no external model files.
+- One WebGL context draws them all (scissor viewports into each slot); they scale in with the scroll reveal, speed up on hover, follow the theme, pause off-screen and stay still with reduced motion. Icons remain as the no-WebGL fallback.
+
 ## 0.3.0: 3D animated front end
 
 - Three.js "sorting" scene in the landing hero and the empty workspace: request words swirl, flip and land on Confirmed / Unclear / Missing shelves; dashed "?" chips fill Missing. Follows light/dark theme, mouse parallax, pauses off-screen, still frame with reduced motion, static HTML fallback without WebGL or JS.
