@@ -1,0 +1,43 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_health():
+    r = client.get("/api/health")
+    assert r.status_code == 200 and r.json()["ok"] is True
+
+
+def test_review_roundtrip():
+    r = client.post("/api/review", json={"text": "Build a modern website quickly"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["counts"]["confirmed"] == 1 and body["mode"] == "rules"
+    assert body["items"][0]["evidence"]["quote"] == "Build a modern website quickly"
+
+
+def test_validation():
+    assert client.post("/api/review", json={"text": ""}).status_code == 422
+    assert client.post("/api/review", json={"text": "   \n "}).status_code == 422
+    assert client.post("/api/review", json={"text": "a" * 20001}).status_code == 422
+    assert client.post("/api/review", json={"text": "a" * 20000}).status_code == 200
+
+
+def test_update_loop():
+    first = client.post("/api/review", json={"text": "Build a modern website quickly"}).json()
+    r = client.post("/api/update", json={
+        "original": first["original"],
+        "reply": "1. Home, About, Contact\n2. Contact form\n3. We need it live by 20 January 2027",
+        "questions": first["questions"],
+    })
+    assert r.status_code == 200
+    body = r.json()
+    changed = {c["slot"]: c["after"] for c in body["changes"]}
+    assert changed["deadline"] == "confirmed" and changed["pages"] == "confirmed"
+    assert any(line.startswith("+- **Deadline:** 20 January 2027") for line in body["brief_diff"])
+
+
+def test_index_served():
+    assert client.get("/").status_code == 200
