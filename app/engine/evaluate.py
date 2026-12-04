@@ -11,6 +11,20 @@ from .text import find_quote
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = ROOT / "evals" / "golden.jsonl"
+DATASETS = {
+    "dev": (GOLDEN, "Development set: written by the team while tuning the rules"),
+    "real": (ROOT / "evals" / "real.jsonl", "Real set: anonymised client requests, never used for tuning"),
+}
+
+
+def available() -> list[dict]:
+    out = []
+    for name, (path, desc) in DATASETS.items():
+        if path.exists():
+            rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+            out.append({"name": name, "description": desc, "requests": len(rows),
+                        "labelled": sum(1 for r in rows if r.get("labels") is not None)})
+    return out
 TARGETS = {"slot_accuracy": 0.85, "missing_recall": 0.90, "confirmed_precision": 0.90,
            "grounding_rate": 1.0, "invented_facts": 0}
 STATUSES = ("confirmed", "unclear", "missing")
@@ -36,7 +50,10 @@ def passes(name: str, value: float) -> bool:
 
 
 def run_eval(path: Path = GOLDEN) -> dict:
-    rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+    all_rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+    rows = [r for r in all_rows if r.get("labels") is not None]  # unlabelled imports are skipped
+    if not rows:
+        raise ValueError(f"no labelled requests in {path.name}")
     total = correct = miss_gold = miss_hit = conf_pred = conf_ok = checked = grounded = invented = 0
     per_slot = {s.key: [0, 0] for s in SLOTS}
     confusion = {g: {p: 0 for p in STATUSES} for g in STATUSES}
@@ -73,7 +90,7 @@ def run_eval(path: Path = GOLDEN) -> dict:
     }
     labels = {s.key: s.label for s in SLOTS}
     return {
-        "requests": len(rows), "labels": total, "metrics": metrics, "targets": TARGETS,
+        "requests": len(rows), "unlabelled": len(all_rows) - len(rows), "labels": total, "metrics": metrics, "targets": TARGETS,
         "passed": {k: passes(k, v) for k, v in metrics.items()},
         "per_slot": [{"slot": k, "label": labels[k], "accuracy": c / n} for k, (c, n) in per_slot.items()],
         "confusion": confusion, "per_request": per_request, "errors": errors,

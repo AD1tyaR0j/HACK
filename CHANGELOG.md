@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0: AI provider presets and a real test set
+
+- `LLM_PROVIDER` presets: gemini, openai, openrouter, anthropic, groq, ollama (keyless local). `/api/health` reports provider and model.
+- The AI client retries without JSON mode when a provider rejects it.
+- Real test set support: `scripts/import_requests.py` (scrubs emails, phones, links), `scripts/label.py` (blind hand-labelling), `evals/LABELING.md`, `scripts/eval.py --set real`, and a dev/real switch on `/eval`.
+- Tests: 60 → 66.
+
 ## 0.6.0: AI agent, guided demo, deploy, CI, export/history/voice
 
 - **AI intake agent** (`/api/agent`, Agent tab): six tools, a deterministic planner (offline) or an OpenAI-compatible model with function calling. Live tool trace. Final answers are checked, and invented quotes, dates or amounts cause a verified fallback summary.

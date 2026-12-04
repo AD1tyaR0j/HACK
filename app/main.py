@@ -8,13 +8,13 @@ from collections import deque
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .engine import agent, llm, pipeline
-from .engine.evaluate import run_eval
+from .engine.evaluate import DATASETS, available, run_eval
 from .engine.models import (AgentRequest, AgentResponse, Review, ReviewRequest, UpdateRequest,
                             UpdateResponse)
 
@@ -72,7 +72,12 @@ async def security_headers(request, call_next):
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "version": app.version, "llm_available": llm.from_env() is not None}
+    client = llm.from_env()
+    info = {"ok": True, "version": app.version, "llm_available": client is not None}
+    if client is not None:  # provider and model only, never the key
+        s = llm.settings()
+        info["llm"] = {"provider": s["provider"], "model": s["model"]}
+    return info
 
 
 @app.post("/api/review", response_model=Review)
@@ -90,14 +95,24 @@ def run_agent(req: AgentRequest) -> AgentResponse:
     return agent.run(req.text, goal=req.goal, reply=req.reply, questions=req.questions, use_llm=req.use_llm)
 
 
-@lru_cache(maxsize=1)
-def _eval_cached() -> dict:
-    return run_eval()  # the golden set is fixed at deploy time, so compute once
+@lru_cache(maxsize=4)
+def _eval_cached(name: str) -> dict:
+    return run_eval(DATASETS[name][0])  # datasets are fixed at deploy time, so compute once
+
+
+@app.get("/api/eval/sets")
+def eval_sets() -> list[dict]:
+    return available()
 
 
 @app.get("/api/eval")
-def evaluation() -> dict:
-    return _eval_cached()
+def evaluation(set: str = "dev") -> dict:
+    if set not in DATASETS or not DATASETS[set][0].exists():
+        raise HTTPException(404, f"dataset {set!r} not available")
+    try:
+        return {"set": set, "description": DATASETS[set][1], **_eval_cached(set)}
+    except ValueError as e:
+        raise HTTPException(404, str(e)) from e
 
 
 @app.get("/eval", include_in_schema=False)
