@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2: synthetic set labelled and scored (first unseen measurement)
+
+- 40 synthetic requests labelled (AI-assisted, using the `evals/LABELING.md` rules; team spot-check pending).
+- **Unseen result:** grounding 100%, invented facts 0, field accuracy 80.5%, missing recall 89.7%, confirmed precision 64.1%. Below target on three metrics: the dev set's 99.6% was inflated by tuning.
+- Main error causes: (1) "website or maybe an app" confirms the project type; (2) "let me know cost and timeline" is read as an unclear deadline; (3) page names like homepage, landing page and schedule page are missed; (4) tech words inside open questions are read as a confirmed platform.
+
 ## 0.7.1: synthetic test set
 
 - No public dataset passed both checks (licensed under rule 5, and real client project requests). Details are in `evals/LABELING.md`.
