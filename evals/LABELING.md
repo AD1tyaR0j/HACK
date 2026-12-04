@@ -30,7 +30,9 @@ We checked public datasets against the event rules (licences, privacy) on 2026-1
 - **foyez/yake-500 and pake-2000:** no licence, so all rights reserved; using them breaks rule 5.
 - **sziben/job_descriptions:** Apache-2.0, but these are employer job ads, not client project requests, so the fields don't apply.
 
-None was both licensed and the right kind of text.
+None was both licensed and the right kind of text. Instead we generated a disclosed **synthetic set**
+(`evals/synthetic.jsonl`, 40 requests from `openai/gpt-oss-120b` on Groq). Label it the same way:
+`python scripts/label.py --set synthetic`, then `python scripts/eval.py --set synthetic --verbose`.
 
 ## 2. Import
 

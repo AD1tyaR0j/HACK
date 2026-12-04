@@ -114,8 +114,8 @@
     try { sets = await (await fetch("/api/eval/sets")).json(); } catch {}
     const usable = sets.filter((x) => x.labelled > 0);
     const want = new URLSearchParams(location.search).get("set");
-    const first = usable.find((x) => x.name === want) || usable.find((x) => x.name === "real") || usable[0] || { name: "dev" };
-    $("#sets").innerHTML = usable.map((x) => `<button role="tab" data-set="${x.name}" aria-selected="${x.name === first.name}">${x.name === "real" ? "Real set" : "Dev set"} <span class="count">${x.labelled}</span></button>`).join("");
+    const first = usable.find((x) => x.name === want) || usable.find((x) => x.name === "real") || usable.find((x) => x.name === "synthetic") || usable[0] || { name: "dev" };
+    $("#sets").innerHTML = usable.map((x) => `<button role="tab" data-set="${x.name}" aria-selected="${x.name === first.name}">${({ real: "Real set", synthetic: "Synthetic set", dev: "Dev set" })[x.name] || x.name} <span class="count">${x.labelled}</span></button>`).join("");
     $("#sets").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       $("#sets").querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
       load(b.dataset.set);
@@ -126,7 +126,7 @@
   function load(set) {
   const chartBox = $("#chart"); chartBox.querySelector("svg")?.remove();
   fetch("/api/eval?set=" + encodeURIComponent(set)).then((r) => r.json()).then((d) => {
-    if (d.description && document.querySelector("#sets [data-set=real]")) $("#set-desc").textContent = d.description + (d.unlabelled ? ` · ${d.unlabelled} still unlabelled` : "");
+    if (d.description && document.querySelectorAll("#sets button").length > 1) $("#set-desc").textContent = d.description + (d.unlabelled ? ` · ${d.unlabelled} still unlabelled` : "");
     // ---- stat tiles
     $("#tiles").innerHTML = ORDER.map((k) => {
       const v = d.metrics[k], t = d.targets[k], ok = d.passed[k] ? "pass" : "fail";
