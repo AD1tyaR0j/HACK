@@ -12,6 +12,26 @@ the rules were never tuned on.
   replaces emails, phone numbers and links, but it cannot spot names.
 - Put them in a text file, one request per block, separated by a line with only `---`.
 
+### Message to send (copy and adapt)
+
+> Hi! We're building a free tool for freelancers that turns a client's project request into a clear brief.
+> Could you share 2–3 real project requests you received from clients (WhatsApp, email, Upwork)?
+> Please remove names, company names, phone numbers and anything private first. We only use the text,
+> anonymised, to test our tool's accuracy for a hackathon. We won't publish it word for word, and we'll
+> delete it on request. Thank you!
+
+Keep a note of who agreed (not in the repo), so a request can be deleted if someone asks.
+
+### Why not a public dataset?
+
+We checked public datasets against the event rules (licences, privacy) on 2026-12-04:
+
+- **Upwork job descriptions (ASOL-INC):** no longer accessible.
+- **foyez/yake-500 and pake-2000:** no licence, so all rights reserved; using them breaks rule 5.
+- **sziben/job_descriptions:** Apache-2.0, but these are employer job ads, not client project requests, so the fields don't apply.
+
+None was both licensed and the right kind of text.
+
 ## 2. Import
 
 ```bash
