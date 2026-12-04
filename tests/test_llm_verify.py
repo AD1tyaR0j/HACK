@@ -98,3 +98,34 @@ def test_malformed_items_discarded(fake_llm):
     r = review(TEXT, use_llm=True, client=llm)
     assert any("malformed" in w for w in r.warnings)
     assert not [i for i in r.items if i.source == "llm"]
+
+
+def test_provider_presets(monkeypatch):
+    from app.engine import llm as L
+    for k in ("LLM_PROVIDER", "LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    assert L.from_env() is None
+    monkeypatch.setenv("LLM_PROVIDER", "gemini"); monkeypatch.setenv("LLM_API_KEY", "k")
+    c = L.from_env()
+    assert "generativelanguage.googleapis.com" in c.base_url and c.model.startswith("gemini")
+    monkeypatch.setenv("LLM_MODEL", "my-model")
+    assert L.from_env().model == "my-model"
+    monkeypatch.delenv("LLM_API_KEY"); monkeypatch.delenv("LLM_MODEL"); monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    assert L.from_env().base_url.startswith("http://localhost:11434")  # local needs no key
+
+
+def test_json_mode_rejected_retries_without(monkeypatch):
+    import httpx
+    from app.engine import llm as L
+    sent = []
+
+    def fake_post(url, headers, json, timeout):
+        sent.append(dict(json))
+        if "response_format" in json:
+            return httpx.Response(400, json={"error": "response_format not supported"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"items": []}'}}]})
+
+    monkeypatch.setattr(L.httpx, "post", fake_post)
+    c = L.OpenAICompatible("http://x", "k", "m")
+    assert L.extract("Build a website", c) == []
+    assert len(sent) == 2 and "response_format" not in sent[1]

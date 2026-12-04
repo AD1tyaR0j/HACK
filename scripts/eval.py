@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.engine.evaluate import TARGETS, run_eval  # noqa: E402
+from app.engine.evaluate import DATASETS, TARGETS, run_eval  # noqa: E402
 
 
 def main() -> int:
@@ -19,10 +19,15 @@ def main() -> int:
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--json")
     ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--set", choices=sorted(DATASETS), default="dev", help="dev (default) or real")
     args = ap.parse_args()
-    res = run_eval()
+    path = DATASETS[args.set][0]
+    if not path.exists():
+        print(f"No {args.set} set yet ({path}). Import requests with scripts/import_requests.py.")
+        return 0 if args.set == "real" else 1
+    res = run_eval(path)
     m, ok = res["metrics"], res["passed"]
-    print(f"Golden set: {res['requests']} requests, {res['labels']} slot labels\n")
+    print(f"{args.set} set: {res['requests']} labelled requests ({res['unlabelled']} unlabelled skipped), {res['labels']} slot labels\n")
     print("| Metric | Result | Target |\n|---|---|---|")
     for k in ("grounding_rate", "invented_facts", "slot_accuracy", "missing_recall", "confirmed_precision"):
         v, t = m[k], TARGETS[k]

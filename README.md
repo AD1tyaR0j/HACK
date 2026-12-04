@@ -20,11 +20,22 @@ uvicorn app.main:app --reload
 
 Open http://localhost:8000 for the landing page, or http://localhost:8000/app for the workspace. The workspace has three sample requests (vague, mostly clear, adversarial). `/app?sample=vague` opens one directly, and `/app?text=...` pre-fills the box.
 
-Optional AI assist works with any OpenAI-compatible endpoint (Groq, OpenAI or a local model). Copy `.env.example` and set:
+Optional AI assist (and the AI agent's model planner) works with any OpenAI-compatible provider. Pick a preset with `LLM_PROVIDER` and give it a key:
+
+| `LLM_PROVIDER` | Default model | Key |
+|---|---|---|
+| `gemini` (recommended, free tier) | `gemini-2.5-flash` | aistudio.google.com |
+| `openai` | `gpt-4o-mini` | platform.openai.com |
+| `openrouter` | `meta-llama/llama-3.3-70b-instruct` | openrouter.ai |
+| `anthropic` | `claude-haiku-5-5` | console.anthropic.com |
+| `groq` | `llama-3.3-70b-versatile` | console.groq.com |
+| `ollama` (local, offline) | `llama3.1` | none: run `ollama pull llama3.1` |
 
 ```bash
-export LLM_API_KEY=...  LLM_BASE_URL=https://api.groq.com/openai/v1  LLM_MODEL=llama-3.3-70b-versatile
+export LLM_PROVIDER=gemini LLM_API_KEY=your_key
 ```
+
+`LLM_MODEL` and `LLM_BASE_URL` override the preset. Model names change, so check your provider's list. `/api/health` reports the provider and model in use (never the key).
 
 Without a key, the app runs fully offline on the rules engine.
 
@@ -125,11 +136,17 @@ python -m pytest -q
 python scripts/eval.py --verbose
 ```
 
-There are 60 tests. They cover the verifier, hedges, negation, dates, budget, the PS example, prompt injection, edge inputs (empty, 20k chars, Hinglish, bullets, two projects), LLM timeout and malformed-JSON fallback, invented, paraphrased and upgraded LLM claims, the reply loop, the agent (routing, grounded answers, a fake model that invents facts or calls unknown tools, step limit, fallback), rate limiting and the API.
+There are 66 tests. They cover the verifier, hedges, negation, dates, budget, the PS example, prompt injection, edge inputs (empty, 20k chars, Hinglish, bullets, two projects), LLM timeout and malformed-JSON fallback, invented, paraphrased and upgraded LLM claims, the reply loop, the agent (routing, grounded answers, a fake model that invents facts or calls unknown tools, step limit, fallback), rate limiting and the API.
 
 **CI** (`.github/workflows/ci.yml`) runs the tests and `scripts/eval.py --strict` on every push (the build fails if any metric misses its target, and the metrics land in the job summary). It also builds the Docker image and smoke-tests the running container.
 
-**Golden set** (`evals/golden.jsonl`, 25 hand-labelled requests, 275 slot labels):
+**Datasets.** No external dataset is used.
+- `evals/golden.jsonl`, the **dev set**: 25 requests written and hand-labelled by the team, used for tuning and regression checks.
+- `evals/real.jsonl`, the **real set**: anonymised real client requests, never used for tuning. This is the accuracy to present. Build it with `scripts/import_requests.py` (which also scrubs emails, phones and links) and `scripts/label.py`. See [`evals/LABELING.md`](evals/LABELING.md).
+
+`python scripts/eval.py --set real` scores the real set, and `/eval` shows both sets.
+
+**Dev set results** (25 requests, 275 labels):
 
 | Metric | Result | Target |
 |---|---|---|
