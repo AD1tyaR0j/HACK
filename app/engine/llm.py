@@ -48,7 +48,7 @@ PROVIDERS: dict[str, tuple[str, str]] = {
     "openrouter": ("https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct"),
     "ollama": ("http://localhost:11434/v1", "llama3.1"),
     "anthropic": ("https://api.anthropic.com/v1", "claude-haiku-5-5"),
-    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
 }
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "0.0.0.0", "host.docker.internal")
 

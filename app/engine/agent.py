@@ -269,7 +269,8 @@ def check_answer(answer: str, st: State, original: str) -> list[str]:
     corpus = original + "\n" + st.text + "\n" + "\n".join(st.log)
     bad: list[str] = []
     for m in _QUOTED.finditer(answer):
-        if find_quote(corpus, m.group(1)) is None:
+        q = m.group(1).strip(" .,;:!?…")  # punctuation at a quote's edge is the writer's, not the client's
+        if q and find_quote(corpus, q) is None:
             bad.append(m.group(1))
     for pat in (L.MONEY, L.ABS_DATE):
         for m in pat.finditer(answer):
