@@ -1,5 +1,3 @@
-"""Tests for FastAPI endpoints, validation, and security headers."""
-
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -7,45 +5,70 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_serves_frontend_and_health_and_samples() -> None:
-    root_res = client.get("/")
-    assert root_res.status_code == 200
-    assert "BriefReady" in root_res.text
-    assert "Content-Security-Policy" in root_res.headers
-    assert root_res.headers["X-Content-Type-Options"] == "nosniff"
-    assert root_res.headers["X-Frame-Options"] == "DENY"
-
-    health_res = client.get("/api/health")
-    assert health_res.status_code == 200
-    assert health_res.headers["Cache-Control"] == "no-store"
-    payload = health_res.json()
-    assert payload["status"] == "ok"
-    assert payload["offline_safe"] is True
-    assert payload["storage"] == "none"
-
-    samples_res = client.get("/api/samples")
-    assert samples_res.status_code == 200
-    assert len(samples_res.json()["samples"]) >= 3
+def test_health():
+    r = client.get("/api/health")
+    assert r.status_code == 200 and r.json()["ok"] is True
 
 
-def test_analyze_and_reply_endpoints_and_validation() -> None:
-    empty_res = client.post("/api/analyze", json={"text": "   "})
-    assert empty_res.status_code == 422
+def test_review_roundtrip():
+    r = client.post("/api/review", json={"text": "Build a modern website quickly"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["counts"]["confirmed"] == 1 and body["mode"] == "rules"
+    assert body["items"][0]["evidence"]["quote"] == "Build a modern website quickly"
 
-    ok_res = client.post("/api/analyze", json={"text": "Build a modern website quickly"})
-    assert ok_res.status_code == 200
-    assert ok_res.headers["Cache-Control"] == "no-store"
-    data = ok_res.json()
-    assert data["grounding"]["percent_traced"] == 100.0
-    assert len(data["questions"]) == 7
 
-    reply_res = client.post(
-        "/api/reply-update",
-        json={
-            "original_text": "Build a modern website quickly",
-            "reply_text": "Launch date is June 10, 2026. Budget: $3,000.",
-        },
-    )
-    assert reply_res.status_code == 200
-    diff = reply_res.json()
-    assert diff["resolved_count"] == 2
+def test_validation():
+    assert client.post("/api/review", json={"text": ""}).status_code == 422
+    assert client.post("/api/review", json={"text": "   \n "}).status_code == 422
+    assert client.post("/api/review", json={"text": "a" * 20001}).status_code == 422
+    assert client.post("/api/review", json={"text": "a" * 20000}).status_code == 200
+
+
+def test_update_loop():
+    first = client.post("/api/review", json={"text": "Build a modern website quickly"}).json()
+    r = client.post("/api/update", json={
+        "original": first["original"],
+        "reply": "1. Home, About, Contact\n2. Contact form\n3. We need it live by 20 January 2027",
+        "questions": first["questions"],
+    })
+    assert r.status_code == 200
+    body = r.json()
+    changed = {c["slot"]: c["after"] for c in body["changes"]}
+    assert changed["deadline"] == "confirmed" and changed["pages"] == "confirmed"
+    assert any(line.startswith("+- **Deadline:** 20 January 2027") for line in body["brief_diff"])
+
+
+def test_pages_served():
+    assert "Scopelight" in client.get("/").text
+    assert 'id="req"' in client.get("/app").text
+    assert client.get("/static/app.js").status_code == 200
+
+
+def test_agent_endpoint():
+    r = client.post("/api/agent", json={"text": "Build a modern website quickly", "goal": "Is this ready to quote?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["mode"] == "planner" and body["steps"][0]["tool"] == "review_request"
+    assert client.post("/api/agent", json={"text": ""}).status_code == 422
+
+
+def test_eval_endpoint_and_page():
+    body = client.get("/api/eval").json()
+    assert body["requests"] >= 25 and all(body["passed"].values())
+    assert len(body["per_slot"]) == 11
+    assert client.get("/eval").status_code == 200
+
+
+def test_rate_limit(monkeypatch):
+    from app import main
+    monkeypatch.setattr(main, "RATE_LIMIT", 3)
+    main._hits.clear()
+    codes = [client.post("/api/review", json={"text": "Build a website"}).status_code for _ in range(5)]
+    assert codes[:3] == [200, 200, 200] and codes[3:] == [429, 429]
+    main._hits.clear()
+
+
+def test_favicon_and_manifest():
+    assert client.get("/favicon.ico").headers["content-type"] == "image/png"
+    assert client.get("/static/manifest.webmanifest").json()["name"] == "Scopelight"

@@ -1,0 +1,82 @@
+# Changelog
+
+## 0.7.2: synthetic set labelled and scored (first unseen measurement)
+
+- 40 synthetic requests labelled (AI-assisted, using the `evals/LABELING.md` rules; team spot-check pending).
+- **Unseen result:** grounding 100%, invented facts 0, field accuracy 80.5%, missing recall 89.7%, confirmed precision 64.1%. Below target on three metrics: the dev set's 99.6% was inflated by tuning.
+- Main error causes: (1) "website or maybe an app" confirms the project type; (2) "let me know cost and timeline" is read as an unclear deadline; (3) page names like homepage, landing page and schedule page are missed; (4) tech words inside open questions are read as a confirmed platform.
+
+## 0.7.1: synthetic test set
+
+- No public dataset passed both checks (licensed under rule 5, and real client project requests). Details are in `evals/LABELING.md`.
+- `scripts/generate_synthetic.py` wrote 40 synthetic requests with Groq `openai/gpt-oss-120b`: 20 personas, 4 channels, 4 styles (vague, mixed, detailed, Hinglish). Unlabelled until the team labels them with `scripts/label.py --set synthetic`. Disclosed as AI-generated.
+
+## 0.7.0: AI provider presets and a real test set
+
+- `LLM_PROVIDER` presets: gemini, openai, openrouter, anthropic, groq, ollama (keyless local). `/api/health` reports provider and model.
+- The AI client retries without JSON mode when a provider rejects it.
+- Real test set support: `scripts/import_requests.py` (scrubs emails, phones, links), `scripts/label.py` (blind hand-labelling), `evals/LABELING.md`, `scripts/eval.py --set real`, and a dev/real switch on `/eval`.
+- Tests: 60 → 66.
+
+## 0.6.0: AI agent, guided demo, deploy, CI, export/history/voice
+
+- **AI intake agent** (`/api/agent`, Agent tab): six tools, a deterministic planner (offline) or an OpenAI-compatible model with function calling. Live tool trace. Final answers are checked, and invented quotes, dates or amounts cause a verified fallback summary.
+- **Guided demo**: 7 captioned steps from vague request to agent answer (`/app?demo=1`). Kept out of history.
+- **Deploy**: `render.yaml` blueprint, Docker `HEALTHCHECK`, per-IP rate limiting (`RATE_LIMIT_PER_MIN`, `TRUST_PROXY`), version in `/api/health`.
+- **Automated checks**: GitHub Actions runs pytest, the strict golden-set eval gate (metrics in the job summary, results artifact), and a Docker build with container smoke test. Live `/eval` dashboard.
+- **Export / share / history / voice**: PDF and Word export, compressed share links in the URL fragment, last 8 reviews in localStorage, Web Speech voice input.
+- Tests: 45 → 60.
+
+## 0.5.0: renamed to Scopelight, new colours, icon and animations
+
+- Renamed BriefReady → Scopelight across the site, API title, manifest and docs.
+- New sky-blue/cyan palette (light and dark); status colours unchanged.
+- New icon: spotlight beam over three status-coloured brief lines. SVG, 32/180/192/512 px PNGs, maskable icon, web manifest, `/favicon.ico`.
+- Animations: logo bars slide in and the beam sweeps; scroll progress bar; drifting aurora and a pointer spotlight in the hero; shimmering headline; marquee of example phrases with their labels; light sweep on primary buttons; flowing CTA gradient; pulsing section markers; readiness ring glows at 11/11. All off with reduced motion.
+
+## 0.4.0: 3D models for each idea
+
+- 10 procedural 3D models on the landing page (pages, people, clock, medal, chat bubble, magnifier, paper plane, quote marks, template, shield), built in code with no external model files.
+- One WebGL context draws them all (scissor viewports into each slot); they scale in with the scroll reveal, speed up on hover, follow the theme, pause off-screen and stay still with reduced motion. Icons remain as the no-WebGL fallback.
+
+## 0.3.0: 3D animated front end
+
+- Three.js "sorting" scene in the landing hero and the empty workspace: request words swirl, flip and land on Confirmed / Unclear / Missing shelves; dashed "?" chips fill Missing. Follows light/dark theme, mouse parallax, pauses off-screen, still frame with reduced motion, static HTML fallback without WebGL or JS.
+- Pointer-driven 3D tilt with glare on cards, scroll-reveal on sections, hero entrance animation.
+- Workspace: field tiles flip in, review items rise in, readiness ring and number animate.
+- Three.js bundled locally (no CDN) to keep the offline guarantee.
+
+## 0.2.0: website and redesigned workspace
+
+- New landing page at `/`: hero with a worked example, the problem, how it works, the "no invented facts" guarantees, outputs, audience and a call to action.
+- Workspace moved to `/app`: brief-readiness ring, a grid of all 11 fields (click to jump to the evidence), tab counts, a message preview, a `.md` download and `?sample=` deep links.
+- Inter typeface, light/dark themes with a toggle, responsive down to 390px wide.
+- Engine and API unchanged; golden-set metrics unchanged.
+
+Golden-set metrics are re-run after every engine change (`python scripts/eval.py`).
+
+## 0.1.1: fixes from the first golden-set run
+
+Baseline (0.1.0, 25 requests): accuracy 97.1% · missing recall 99.4% · confirmed precision 95.0% · grounding 100% · invented 0.
+
+| Disagreement found | Fix |
+|---|---|
+| "landing page" counted as a page | Removed `landing` from page names. It stays a project type |
+| "Possibly something with payments" → payments Confirmed | `with` no longer splits hedge scope |
+| "My assistant will provide the text" → content Unclear | Content owner accepts "my/our <role>" |
+| "I already own coachmira.com" → design Confirmed, hosting Missing | Owned domain tokens count as hosting evidence and are excluded from design references |
+| "shopify store" → project type Missing | Added `store`, `shop`, `webshop` |
+| "simple website" → design Missing | Usability words (simple, user-friendly) now create an Unclear design item |
+| "Done when it ranks on Google? Not sure." → approval Confirmed | Clauses ending in `?` are Unclear ("Asked as a question") |
+
+After: accuracy **99.6%** · missing recall **99.4%** · confirmed precision **100%** · grounding **100%** · invented **0**.
+Known trade-off: "user-friendly and fast" now flags design as Unclear (1 remaining disagreement).
+Regression tests were added for each fix.
+
+## 0.1.0: first build
+
+- Rules engine: segmentation with offsets, 11 slots, hedge scoping, negation → exclusions, absolute/relative dates, money, vague-term lexicon, prompt-injection quarantine.
+- Optional OpenAI-compatible LLM extractor; every claim verified (quote found, value found, status recomputed). Falls back to rules on timeout or malformed JSON.
+- Template brief, checklist and up to 7 prioritised questions.
+- Client-reply loop with supersession, numbered-answer mapping and brief diff.
+- Two-pane UI with highlights, tabs, copy buttons, light/dark themes.

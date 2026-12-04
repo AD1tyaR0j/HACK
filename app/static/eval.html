@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scopelight Accuracy</title>
+  <meta name="description" content="Live golden-set evaluation of Scopelight's labelling engine.">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/theme.js"></script>
+  <style>
+    .ev-main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; display: grid; gap: 18px; }
+    .ev-head h1 { font-size: clamp(1.5rem, 3vw, 2rem); }
+    .ev-head p { color: var(--text-2); margin-top: 8px; max-width: 70ch; }
+    .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 460px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
+    .tile { padding: 16px; display: grid; gap: 4px; }
+    .tile .k { font-size: .82rem; color: var(--muted); font-weight: 600; }
+    .tile .v { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .tile .t { font-size: .8rem; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .verdict { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: .72rem; padding: 2px 7px; border-radius: 5px; letter-spacing: .04em; }
+    .verdict.pass { background: var(--ok-bg); color: var(--ok-fg); } .verdict.fail { background: var(--miss-bg); color: var(--miss-fg); }
+    .verdict svg { width: 12px; height: 12px; }
+    .panel { padding: 18px; }
+    .panel h2 { font-size: 1.02rem; } .panel .sub { color: var(--muted); font-size: .88rem; margin: 4px 0 14px; }
+    .two { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
+    .chart { position: relative; }
+    .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .chart .lbl { font-size: 12px; fill: var(--text-2); }
+    .chart .axis { font-size: 11px; fill: var(--muted); }
+    .chart .grid { stroke: var(--border); stroke-width: 1; }
+    .chart .bar { fill: var(--accent); }
+    .chart .hit { fill: transparent; cursor: default; }
+    .chart .row:hover .bar, .chart .row:focus .bar { fill: var(--accent-2); }
+    .chart .target { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .chart .tlabel { font-size: 11px; fill: var(--text-2); font-weight: 600; }
+    .tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: .8rem; padding: 6px 9px; border-radius: 7px;
+      white-space: nowrap; opacity: 0; transform: translate(-50%, -110%); transition: opacity .12s; box-shadow: var(--shadow); }
+    .tip.on { opacity: 1; }
+    table.data { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    table.data th, table.data td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+    table.data th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+    table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .cm { border-collapse: separate; border-spacing: 3px; font-size: .88rem; width: 100%; }
+    .cm th { font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 4px; }
+    .cm td { text-align: center; padding: 12px 6px; border-radius: 7px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    details summary { cursor: pointer; color: var(--muted); font-size: .85rem; margin-top: 10px; }
+    .caveat { padding: 14px 18px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-fg); font-size: .92rem; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="progress" aria-hidden="true"></div>
+    <div class="nav-in">
+      <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="32" height="32" style="border-radius:9px"><span class="wordmark">Scope<span>light</span></span></a>
+      <nav class="nav-links" aria-label="Main">
+        <button type="button" class="icon-btn btn-ghost" data-theme-toggle aria-label="Toggle dark mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <a class="btn btn-primary" href="/app">Open the app</a>
+      </nav>
+    </div>
+  </header>
+  <main class="ev-main">
+    <section class="ev-head">
+      <span class="eyebrow">Accuracy dashboard</span>
+      <h1>How well does the engine label requests?</h1>
+      <p>Computed live on the server from hand-labelled requests, using the offline rules engine. The same check runs in CI on every push.</p>
+      <div class="row" style="gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap">
+        <div id="sets" class="tabs" role="tablist" aria-label="Dataset" style="margin:0;flex:0 0 auto"></div>
+        <span id="set-desc" class="muted small"></span>
+      </div>
+    </section>
+    <div id="tiles" class="tiles" aria-live="polite"></div>
+    <div class="two">
+      <section class="card panel">
+        <h2>Accuracy by field</h2>
+        <p class="sub">Share of golden-set requests where the field's label matched. Dashed line: 85% target.</p>
+        <div class="chart" id="chart"><div class="tip" id="tip" role="tooltip"></div></div>
+        <details><summary>Show as table</summary><table class="data" id="slot-table"></table></details>
+      </section>
+      <section class="card panel">
+        <h2>Label confusion</h2>
+        <p class="sub">Rows: the hand label. Columns: what the engine predicted. The diagonal is correct.</p>
+        <table class="cm" id="cm"></table>
+      </section>
+    </div>
+    <section class="card panel">
+      <h2>Disagreements</h2>
+      <p class="sub" id="dis-sub"></p>
+      <table class="data" id="errors"></table>
+    </section>
+    <p class="caveat"><strong>Read with care:</strong> the dev set was written by the team while building the rules, and the rules were tuned on it. Quote the <b>real set</b> (anonymised client requests the rules never saw) as the product's accuracy.</p>
+  </main>
+  <script src="/static/fx.js" defer></script>
+  <script>
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const NAMES = { slot_accuracy: "Field accuracy", missing_recall: "Missing recall", confirmed_precision: "Confirmed precision",
+    grounding_rate: "Quote grounding", invented_facts: "Invented facts" };
+  const ORDER = ["grounding_rate", "invented_facts", "slot_accuracy", "missing_recall", "confirmed_precision"];
+  const ICON = { pass: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', fail: '<path d="M6 6l12 12M18 6L6 18"/>' };
+  const pct = (v) => `${(v * 100).toFixed(1)}%`;
+
+  async function boot() {
+    let sets = [];
+    try { sets = await (await fetch("/api/eval/sets")).json(); } catch {}
+    const usable = sets.filter((x) => x.labelled > 0);
+    const want = new URLSearchParams(location.search).get("set");
+    const first = usable.find((x) => x.name === want) || usable.find((x) => x.name === "real") || usable.find((x) => x.name === "synthetic") || usable[0] || { name: "dev" };
+    $("#sets").innerHTML = usable.map((x) => `<button role="tab" data-set="${x.name}" aria-selected="${x.name === first.name}">${({ real: "Real set", synthetic: "Synthetic set", dev: "Dev set" })[x.name] || x.name} <span class="count">${x.labelled}</span></button>`).join("");
+    $("#sets").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      $("#sets").querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+      load(b.dataset.set);
+    }));
+    if (!usable.some((x) => x.name === "real")) $("#set-desc").textContent = "No real set yet: see evals/LABELING.md to add real client requests.";
+    load(first.name);
+  }
+  function load(set) {
+  const chartBox = $("#chart"); chartBox.querySelector("svg")?.remove();
+  fetch("/api/eval?set=" + encodeURIComponent(set)).then((r) => r.json()).then((d) => {
+    if (d.description && document.querySelectorAll("#sets button").length > 1) $("#set-desc").textContent = d.description + (d.unlabelled ? ` · ${d.unlabelled} still unlabelled` : "");
+    // ---- stat tiles
+    $("#tiles").innerHTML = ORDER.map((k) => {
+      const v = d.metrics[k], t = d.targets[k], ok = d.passed[k] ? "pass" : "fail";
+      const shown = k === "invented_facts" ? String(v) : pct(v);
+      const target = k === "invented_facts" ? `target ${t}` : `target ≥ ${Math.round(t * 100)}%`;
+      return `<div class="card tile"><span class="k">${NAMES[k]}</span><span class="v">${shown}</span>
+        <span class="t"><span class="verdict ${ok}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICON[ok]}</svg>${ok.toUpperCase()}</span>${target}</span></div>`;
+    }).join("");
+
+    // ---- horizontal bar chart: one series, one hue, thin bars, 4px rounded data end, recessive grid
+    const rows = d.per_slot, W = 560, labelW = 170, right = 16, rowH = 26, barH = 12, top = 22;
+    const H = top + rows.length * rowH + 8, x = (v) => labelW + v * (W - labelW - right);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Accuracy by field, bar chart">`;
+    for (const g of [0, .25, .5, .75, 1]) {
+      svg += `<line class="grid" x1="${x(g)}" x2="${x(g)}" y1="${top - 6}" y2="${H - 6}"/><text class="axis" x="${x(g)}" y="${top - 10}" text-anchor="middle">${g * 100}%</text>`;
+    }
+    rows.forEach((r, i) => {
+      const y = top + i * rowH + (rowH - barH) / 2, w = Math.max(0, x(r.accuracy) - labelW);
+      // bar anchored at the baseline: square start, 4px rounded data end
+      const path = w > 4 ? `M${labelW},${y} h${w - 4} a4,4 0 0 1 4,4 v${barH - 8} a4,4 0 0 1 -4,4 h${-(w - 4)} z` : `M${labelW},${y} h${w} v${barH} h${-w} z`;
+      svg += `<g class="row" tabindex="0" data-i="${i}" aria-label="${esc(r.label)}: ${pct(r.accuracy)}">
+        <text class="lbl" x="${labelW - 10}" y="${y + barH - 2}" text-anchor="end">${esc(r.label)}</text>
+        <path class="bar" d="${path}"/><rect class="hit" x="0" y="${top + i * rowH}" width="${W}" height="${rowH}"/></g>`;
+    });
+    svg += `<line class="target" x1="${x(.85)}" x2="${x(.85)}" y1="${top - 6}" y2="${H - 6}"/></svg>`;
+    const chart = $("#chart");
+    chart.insertAdjacentHTML("beforeend", svg);
+    const tip = $("#tip");
+    chart.querySelectorAll(".row").forEach((g) => {
+      const show = () => {
+        const r = rows[+g.dataset.i], bb = g.querySelector(".bar").getBoundingClientRect(), cb = chart.getBoundingClientRect();
+        tip.innerHTML = `<b>${esc(r.label)}</b> · ${pct(r.accuracy)}`;
+        tip.style.left = `${bb.right - cb.left}px`; tip.style.top = `${bb.top - cb.top}px`; tip.classList.add("on");
+      };
+      g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
+      g.addEventListener("pointerleave", () => tip.classList.remove("on")); g.addEventListener("blur", () => tip.classList.remove("on"));
+    });
+    $("#slot-table").innerHTML = `<tr><th>Field</th><th class="num">Accuracy</th></tr>` +
+      rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="num">${pct(r.accuracy)}</td></tr>`).join("");
+
+    // ---- confusion matrix: sequential single hue (accent), text stays in text inks
+    const S = ["confirmed", "unclear", "missing"], max = Math.max(...S.flatMap((g) => S.map((p) => d.confusion[g][p])));
+    $("#cm").innerHTML = `<tr><th></th>${S.map((p) => `<th>pred ${p}</th>`).join("")}</tr>` + S.map((g) => `<tr><th>${g}</th>${S.map((p) => {
+      const n = d.confusion[g][p], a = n ? 0.1 + 0.6 * (n / max) : 0;
+      return `<td style="background:color-mix(in srgb, var(--accent) ${Math.round(a * 100)}%, var(--surface-2));color:${a > .45 ? "#fff" : "var(--text)"}" title="hand: ${g}, predicted: ${p}">${n}</td>`;
+    }).join("")}</tr>`).join("");
+
+    // ---- disagreements
+    $("#dis-sub").textContent = `${d.errors.length} disagreement(s) across ${d.requests} requests and ${d.labels} field labels.`;
+    $("#errors").innerHTML = d.errors.length
+      ? `<tr><th>Request</th><th>Field</th><th>Hand label</th><th>Engine</th></tr>` + d.errors.map((e) =>
+        `<tr><td>${esc(e.id)}</td><td>${esc(e.slot)}</td><td><span class="label ${esc(e.gold)}">${esc(e.gold)}</span></td><td><span class="label ${esc(e.pred)}">${esc(e.pred)}</span></td></tr>`).join("")
+      : `<tr><td>No disagreements.</td></tr>`;
+  }).catch(() => { $("#tiles").innerHTML = `<p class="warnings">Could not load the evaluation.</p>`; });
+  }
+  boot();
+  </script>
+</body>
+</html>

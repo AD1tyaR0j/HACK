@@ -1,12 +1,6 @@
 __pycache__/
-*.py[cod]
-*$py.class
+*.pyc
 .pytest_cache/
-.ruff_cache/
 .venv/
-venv/
 .env
-.env.local
-dist/
-build/
-*.egg-info/
+evals/last_run.json
