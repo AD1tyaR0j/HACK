@@ -147,3 +147,25 @@ def test_question_is_not_a_confirmation():
 
 def test_my_assistant_provides_content():
     assert status_of(review("My assistant will provide the text."), "content") == Status.confirmed
+
+
+# --- regressions from the unseen synthetic sets (v0.9) ---
+def test_alternative_project_types_are_unclear():
+    for t in ("Need a quick site/app/online store for my clinic.", "I need a website or maybe a mobile app.",
+              "ek website ya app chahiye"):
+        assert status_of(review(t), "project_type") == Status.unclear, t
+    assert status_of(review("We need a website and a mobile app."), "project_type") == Status.confirmed
+
+
+def test_asking_for_a_timeline_is_not_a_deadline():
+    assert status_of(review("Build a website. Let me know cost and timeline."), "deadline") == Status.missing
+    assert status_of(review("Need a website, get back asap."), "deadline") == Status.missing
+
+
+def test_homepage_and_named_pages():
+    assert status_of(review("A homepage with a hero image and a schedule page."), "pages") == Status.confirmed
+
+
+def test_undecided_platform_is_unclear():
+    assert status_of(review("Not sure whether to use Shopify or WooCommerce."), "platform") == Status.unclear
+    assert status_of(review("Use WordPress."), "platform") == Status.confirmed

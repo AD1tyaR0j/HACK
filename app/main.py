@@ -21,7 +21,7 @@ from .engine.models import (AgentRequest, AgentResponse, Review, ReviewRequest, 
 STATIC = Path(__file__).parent / "static"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
-app = FastAPI(title="Scopelight", version="0.6.0", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Scopelight", version="0.9.0", docs_url="/api/docs", redoc_url=None)
 
 _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 if _origins:

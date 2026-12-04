@@ -131,11 +131,13 @@ PAGE_NAMES = (
     "home", "homepage", "about", "about us", "services", "service", "gallery", "contact", "contact us",
     "portfolio", "blog", "faq", "faqs", "pricing", "team", "our team", "testimonials", "shop", "menu",
     "careers", "products", "product", "events", "news", "login", "signup", "checkout", "cart", "profile",
-    "settings", "dashboard", "privacy policy", "terms",
+    "settings", "dashboard", "privacy policy", "terms", "schedule", "listing", "individual listing",
+    "booking", "registration", "admissions", "course", "courses", "class", "classes",
 )
 NAMED_PAGE = re.compile(
     r"\b(?:" + "|".join(sorted(map(re.escape, PAGE_NAMES), key=len, reverse=True)) + r")\s+(?:pages?|screens?)\b",
     re.I)
+HOMEPAGE = re.compile(r"\b(?:a|the|our|my|one|clean|simple|single)?\s*(?:homepage|home page)\b", re.I)
 PAGES_LIST = re.compile(r"\b(?:pages?|screens?|sections?)\s*(?:needed|required|we need|:|-|=|would be|are|include)\s*:?\s*", re.I)
 
 FEATURES = rx(
@@ -255,3 +257,16 @@ INJECTION = re.compile(
 OWNED_DOMAIN = re.compile(
     r"\b(?:we|i)\s+(?:already\s+)?(?:have|own|bought|purchased|registered)\b.*?\b([\w-]+\.(?:com|in|io|co|org|net|app|dev))\b",
     re.I)
+
+# (1) undecided between project types: "a website or maybe an app", "site/app", "website ya app"
+ALTERNATIVES = re.compile(r"\s(?:or|ya)\s|/", re.I)
+# (2) the client asks the freelancer for a timeline or a price: not a deadline the client gave
+ASKS_FREELANCER = re.compile(
+    r"\b(?:let (?:me|us) know|tell (?:me|us)|could you|can you|please (?:give|share|send)|give (?:me|us)|"
+    r"send (?:me|us)|estimate|rough|your (?:rates|availability|thoughts)|bata(?:o|do|na)?|what timeline|"
+    r"how long|any (?:idea|thoughts) on)\b", re.I)
+REPLY_URGENCY = re.compile(r"\b(?:get back|reply|respond|hear back|hear from you|let me know)\b[^.!?]{0,20}$", re.I)
+# (4) the client hasn't chosen the technology
+UNDECIDED_TECH = re.compile(
+    r"\b(?:whether|not (?:100% )?sure|unsure|undecided|still deciding|open to|or something else|you(?:'d)? recommend|"
+    r"suggest|which (?:platform|stack|tech)|what(?:'s| is) (?:the )?best|thoughts on|could be|either)\b", re.I)

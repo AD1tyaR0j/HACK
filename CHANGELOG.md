@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0: accuracy fixes, re-tested on fresh unseen data
+
+- Fixed the four error causes found on the synthetic set:
+  1. Alternatives ("a website or maybe an app", "site/app/online store", "ya") now mark the project type **Unclear**.
+  2. Asking the freelancer for a timeline ("let me know cost and timeline", "get back asap") is no longer read as a deadline.
+  3. Pages: homepage, schedule, listing, booking, registration, admissions and course pages are recognised.
+  4. Undecided tech ("not sure whether Shopify or WooCommerce", "open to suggestions") marks the platform **Unclear**.
+- Synthetic set (now used for tuning, so no longer unseen): accuracy 80.5% → 87.5%, missing recall 89.7% → 94.3%, confirmed precision 64.1% → 79.0%.
+- **New fresh set** `evals/fresh.jsonl`: 20 new requests generated after the fixes (seed 2026), labelled AI-assisted. First run, unseen: accuracy **86.8%**, missing recall 94.5%, confirmed precision 65.0% (old engine on the same 20: 85.5% and 59.5%). After one further fix (`/` between kinds): 88.2% and 70.3%.
+- Still holding on every set: grounding 100%, invented facts 0. Confirmed precision is still below the 90% target; the main remaining cause is alternatives split across clauses.
+- 4 regression tests added (72 tests).
+
 ## 0.8.0: login and signup
 
 - New `/login` and `/signup` page: split layout with the live 3D scene, floating-label inputs, password strength meter, show/hide password, friendly validation, light and dark themes, mobile layout.

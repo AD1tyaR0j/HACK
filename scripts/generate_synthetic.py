@@ -51,18 +51,21 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=40)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--out", default=str(OUT), help="output .jsonl (default: evals/synthetic.jsonl)")
+    ap.add_argument("--prefix", default="syn", help="id prefix, e.g. fresh")
     args = ap.parse_args()
     client = llm.from_env()
     if client is None:
         print("No LLM configured: set LLM_PROVIDER and LLM_API_KEY.")
         return 1
+    out = Path(args.out)
     combos = list(itertools.product(PERSONAS, CHANNELS, STYLES))
     random.Random(args.seed).shuffle(combos)
-    existing = [json.loads(l) for l in OUT.read_text().splitlines() if l.strip()] if OUT.exists() else []
+    existing = [json.loads(l) for l in out.read_text().splitlines() if l.strip()] if out.exists() else []
     seen = {r["text"] for r in existing}
     n0 = len(existing)
     made = 0
-    with OUT.open("a", encoding="utf-8") as f:
+    with out.open("a", encoding="utf-8") as f:
         for persona, channel, style in combos:
             if made >= args.n:
                 break
@@ -85,13 +88,13 @@ def main() -> int:
                 continue
             seen.add(text)
             made += 1
-            f.write(json.dumps({"id": f"syn-{n0 + made:03d}", "source": f"synthetic:{client.model}",
+            f.write(json.dumps({"id": f"{args.prefix}-{n0 + made:03d}", "source": f"synthetic:{client.model}",
                                 "persona": persona, "channel": channel, "style": style.split(",")[0],
                                 "text": text, "labels": None}, ensure_ascii=False) + "\n")
             f.flush()
             print(f"  {n0 + made:3d}. {persona} / {channel}: {text[:70]!r}")
             time.sleep(1.5)  # stay under free-tier rate limits
-    print(f"Added {made} synthetic request(s) to {OUT.relative_to(ROOT)}. Next: python scripts/label.py --set synthetic")
+    print(f"Added {made} synthetic request(s) to {out}.")
     return 0
 
 

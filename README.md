@@ -94,9 +94,10 @@ No external dataset is used: none we found was both licensed and made of real cl
 | Set | Size | Source | Field accuracy | Grounding | Invented facts |
 |---|---|---|---|---|---|
 | Dev | 25 | Written and labelled by the team; **rules tuned on it** | 99.6% | 100% | 0 |
-| Synthetic (unseen) | 40 | Written by `gpt-oss-120b`, AI-assisted labels (disclosed) | **80.5%** | 100% | 0 |
+| Synthetic v1 | 40 | Written by `gpt-oss-120b`, AI-assisted labels; used to find and fix errors in v0.9 | 87.5% (80.5% before fixes) | 100% | 0 |
+| Fresh (unseen) | 20 | New requests generated after the fixes, AI-assisted labels | **86.8%** first run (old engine 85.5%) | 100% | 0 |
 
-On unseen requests the safety guarantees hold, but the engine over-confirms (confirmed precision 64.1%). The causes are documented in `CHANGELOG.md`. Scores are live at `/eval`.
+On unseen requests the safety guarantees hold. Confirmed precision is the weak spot (65% on the fresh set, target 90%): the engine still confirms some choices the client hasn't made. Details in `CHANGELOG.md`. Scores are live at `/eval`.
 
 ```bash
 python scripts/eval.py --set synthetic --verbose
@@ -109,7 +110,7 @@ python scripts/eval.py --set synthetic --verbose
 | `POST` | `/api/review` | `{"text", "use_llm"}` | labels, highlights, brief, checklist, questions |
 | `POST` | `/api/update` | `{"original", "reply", "questions"}` | before/after review and brief diff |
 | `POST` | `/api/agent` | `{"text", "goal", "use_llm"}` | tool steps and a verified answer |
-| `GET` | `/api/eval?set=dev\|synthetic` | | accuracy metrics |
+| `GET` | `/api/eval?set=dev\|synthetic\|fresh` | | accuracy metrics |
 | `GET` | `/api/health` | | status, AI provider and model |
 
 Interactive docs are at `/api/docs`. `POST` endpoints are rate-limited per IP (`RATE_LIMIT_PER_MIN`, default 60).
@@ -134,7 +135,7 @@ docker run -p 8000:8000 -e TRUST_PROXY=1 -e LLM_PROVIDER=groq -e LLM_API_KEY=you
 app/main.py           API routes, rate limiting, static pages
 app/engine/           rules, verifier, LLM client, agent, composer, evaluation
 app/static/           landing, workspace, dashboard, 3D scene and models
-evals/                dev and synthetic sets, labelling guide
+evals/                dev, synthetic and fresh sets, labelling guide
 scripts/              eval, synthetic generator, import and labelling tools
 tests/                68 tests (pytest)
 ```
@@ -154,11 +155,11 @@ CI runs the tests, a strict accuracy check on the dev set, and a Docker build wi
 - **Accessibility:** text labels beside every colour, keyboard navigation, live regions, visible focus, reduced motion respected.
 - **Human oversight:** every output is a draft; the tool never contacts the client.
 
-**Limitations:** English-first rules (a little Hinglish); sarcasm and implied requirements are missed; over-confirms on unseen phrasing (see accuracy); no real-user test data yet.
+**Limitations:** English-first rules (a little Hinglish); sarcasm and implied requirements are missed; still confirms some undecided choices on unseen phrasing (see accuracy); no real-user test data yet.
 
 ## Disclosure
 
 - **Libraries:** FastAPI, Pydantic, httpx, Uvicorn, pytest, Three.js r160 (MIT), Playwright (testing only).
 - **AI model:** optional `openai/gpt-oss-120b` via the Groq API.
 - **AI assistance:** large parts of the code, tests, docs, dataset labels and the presentation were generated with Claude (Anthropic) and reviewed by the team.
-- **Data:** no external datasets; the synthetic set is AI-generated and disclosed as such.
+- **Data:** no external datasets; the synthetic and fresh sets are AI-generated and disclosed as such.

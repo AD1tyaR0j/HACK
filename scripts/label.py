@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.engine.lexicon import SLOTS  # noqa: E402
 
-SETS = {"real": ROOT / "evals" / "real.jsonl", "synthetic": ROOT / "evals" / "synthetic.jsonl"}
+SETS = {"real": ROOT / "evals" / "real.jsonl", "synthetic": ROOT / "evals" / "synthetic.jsonl",
+        "fresh": ROOT / "evals" / "fresh.jsonl"}
 KEYS = {"c": "confirmed", "u": "unclear", "": "missing", "m": "missing"}
 HELP = ("confirmed = stated explicitly, no hedge | unclear = mentioned but hedged, vague, relative or asked "
         "| missing = not mentioned at all")

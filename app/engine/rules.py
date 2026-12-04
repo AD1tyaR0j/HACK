@@ -58,7 +58,7 @@ def assess(clause: Clause, start: int, end: int, slot: str, asked: bool = False)
         return Status.unclear, f'Hedged: "{hedge.group(0)}"', False
 
     value = clause.text[start - clause.start:end - clause.start]
-    if asked and slot not in NEG_SLOTS | {"project_type"}:
+    if asked and slot not in {"features", "project_type"}:
         return Status.unclear, "Asked as a question, not stated", False
     if slot == "deadline":
         if L.REL_DATE.search(value):
@@ -155,6 +155,8 @@ def extract(text: str) -> tuple[list[Item], list[VagueTerm], list[str]]:
         _hosting(b, c)
         _revisions(b, c)
         for v in vague:
+            if v.slot == "deadline" and L.REPLY_URGENCY.search(b.text[c.start:v.start]):
+                continue  # "get back asap" is about the reply, not the project
             if v.slot in VAGUE_ITEM_SLOTS and c.start <= v.start < c.end and v.slot != "design":
                 b.add(v.slot, c, v.start, v.end, status=Status.unclear, reason=v.why)
             elif v.slot == "design" and v.why in _DESIGN_WHYS and c.start <= v.start < c.end:
@@ -183,8 +185,16 @@ def find_vague(text: str) -> list[VagueTerm]:
 
 
 def _project_type(b: _Builder, c: Clause) -> None:
-    for a, e, _ in _spans(L.PROJECT_TYPE, c):
-        b.add("project_type", c, a, e)
+    hits = list(_spans(L.PROJECT_TYPE, c))
+    kinds = {m.group(0).lower() for _, _, m in hits}
+    # two different kinds offered as alternatives ("a website or maybe an app"): the client hasn't decided
+    undecided = len(kinds) > 1 and any(
+        L.ALTERNATIVES.search(b.text[hits[i][1]:hits[i + 1][0]]) for i in range(len(hits) - 1))
+    for a, e, _ in hits:
+        if undecided:
+            b.add("project_type", c, a, e, status=Status.unclear, reason="Undecided between options")
+        else:
+            b.add("project_type", c, a, e)
 
 
 def _pages(b: _Builder, c: Clause) -> None:
@@ -205,9 +215,12 @@ def _pages(b: _Builder, c: Clause) -> None:
                 continue
             taken.append((a, end))
             b.add("pages", c, a, end)
-    for a, e, _ in _spans(L.NAMED_PAGE, c):
-        if not _overlaps(a, e, taken):
-            b.add("pages", c, a, e)
+    for pat in (L.NAMED_PAGE, L.HOMEPAGE):
+        for a, e, m in _spans(pat, c):
+            lead = len(m.group(0)) - len(m.group(0).lstrip())
+            if not _overlaps(a + lead, e, taken):
+                taken.append((a + lead, e))
+                b.add("pages", c, a + lead, e)
 
 
 def _features(b: _Builder, c: Clause) -> None:
@@ -230,7 +243,7 @@ def _deadline(b: _Builder, c: Clause) -> None:
     if not taken:
         has_vague_time = any(g.slot == "deadline" and g.pattern.search(c.text) for g in L.VAGUE)
         m = L.TIMING_WORDS.search(c.text)
-        if m and not has_vague_time:
+        if m and not has_vague_time and not L.ASKS_FREELANCER.search(c.text):
             b.add("deadline", c, c.start + m.start(), c.start + m.end(),
                   status=Status.unclear, reason="Timing mentioned without a calendar date")
 
@@ -263,8 +276,12 @@ def _budget(b: _Builder, c: Clause) -> None:
 
 
 def _platform(b: _Builder, c: Clause) -> None:
+    undecided = bool(L.UNDECIDED_TECH.search(c.text))
     for a, e, _ in _spans(L.PLATFORMS, c):
-        b.add("platform", c, a, e)
+        if undecided:
+            b.add("platform", c, a, e, status=Status.unclear, reason="Client hasn't chosen the technology")
+        else:
+            b.add("platform", c, a, e)
 
 
 def _design(b: _Builder, c: Clause) -> None:
