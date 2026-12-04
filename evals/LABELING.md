@@ -54,6 +54,37 @@ python scripts/label.py --labeller yourname
 
 Best practice: two people label independently and agree on differences before committing.
 
+### The rule for a whole field
+
+A field is **confirmed** if at least one point in it is stated clearly (other points in it may be hedged),
+**unclear** if it is only mentioned vaguely, hedged or as a question, and **missing** if it is not mentioned.
+
+### Tricky cases (decide these the same way every time)
+
+| Case | Label | Example from the synthetic set |
+|---|---|---|
+| Two options offered | Project type **unclear** | "a simple site or maybe an app" |
+| One clear thing, extra things later | Project type **confirmed** | "need a website, maybe a mobile app later" |
+| Client asks the freelancer for a price or timeline | **missing** (they gave nothing) | "Let me know cost and timeline" |
+| "asap" about the reply, not the project | Deadline **missing** | "get back asap" |
+| "asap", "quick", "soon" about the project | Deadline **unclear** | "Need it done quick" |
+| Relative date | Deadline **unclear** | "within the next 4–5 weeks", "MVP in 6–8 weeks" |
+| Budget word with no number | Budget **unclear** | "budget low", "budget is flexible", "thoda tight" |
+| Budget with "around" or "approx" | Budget **unclear** | "around $2k–$3k" |
+| Budget number with no hedge | Budget **confirmed** | "Budget is $3,000" |
+| Style words only | Design **unclear** | "clean, modern", "simple", "trendy" |
+| Named colours, reference sites, Figma | Design **confirmed** | "brand colors navy & orange" |
+| Client asks you to recommend the tech | Platform **missing** | "what tech stack would you recommend?" |
+| Client is torn between options | Platform **unclear** | "Shopify, WooCommerce or custom, not sure" |
+| Client names the platform | Platform **confirmed** | "Use WordPress" |
+| Client says they have the assets | Content **confirmed** | "We have a logo and some photos" |
+| Assets mentioned, owner not stated | Content **unclear** | "some yummy photos" |
+| Named pages | Pages **confirmed** | "Home page, service pages, schedule page" |
+| Only "sections", or no page names | Pages **missing** | "a blog section" (counts as a feature) |
+| Bulleted "what we have in mind" list | Counts as **stated**, unless a line says maybe, optional, not sure | |
+| Approver | Only if someone is named to sign off, or a "done when…" is given | |
+
+
 ## 4. Measure, and never tune on it
 
 ```bash
