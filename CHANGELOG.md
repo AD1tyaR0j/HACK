@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1: synthetic test set
+
+- No public dataset passed both checks (licensed under rule 5, and real client project requests). Details are in `evals/LABELING.md`.
+- `scripts/generate_synthetic.py` wrote 40 synthetic requests with Groq `openai/gpt-oss-120b`: 20 personas, 4 channels, 4 styles (vague, mixed, detailed, Hinglish). Unlabelled until the team labels them with `scripts/label.py --set synthetic`. Disclosed as AI-generated.
+
 ## 0.7.0: AI provider presets and a real test set
 
 - `LLM_PROVIDER` presets: gemini, openai, openrouter, anthropic, groq, ollama (keyless local). `/api/health` reports provider and model.

@@ -1,6 +1,6 @@
 """Hand-label unlabelled requests in evals/real.jsonl, one field at a time.
 
-Usage: python scripts/label.py [--labeller NAME]
+Usage: python scripts/label.py [--set real|synthetic] [--labeller NAME]
 
 For each field type c (confirmed), u (unclear) or Enter (missing). The engine's own prediction is NOT
 shown, so it can't bias the label. Progress is saved after every request; quit any time with q.
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.engine.lexicon import SLOTS  # noqa: E402
 
-REAL = ROOT / "evals" / "real.jsonl"
+SETS = {"real": ROOT / "evals" / "real.jsonl", "synthetic": ROOT / "evals" / "synthetic.jsonl"}
 KEYS = {"c": "confirmed", "u": "unclear", "": "missing", "m": "missing"}
 HELP = ("confirmed = stated explicitly, no hedge | unclear = mentioned but hedged, vague, relative or asked "
         "| missing = not mentioned at all")
@@ -25,9 +25,11 @@ HELP = ("confirmed = stated explicitly, no hedge | unclear = mentioned but hedge
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--labeller", default="")
+    ap.add_argument("--set", choices=sorted(SETS), default="real")
     args = ap.parse_args()
+    REAL = SETS[args.set]
     if not REAL.exists():
-        print("No evals/real.jsonl yet: run scripts/import_requests.py first.")
+        print(f"No {REAL.name} yet: run scripts/import_requests.py or scripts/generate_synthetic.py first.")
         return 1
     rows = [json.loads(l) for l in REAL.read_text().splitlines() if l.strip()]
     todo = [r for r in rows if r.get("labels") is None]
@@ -51,7 +53,7 @@ def main() -> int:
             r["labelled_by"] = args.labeller
         REAL.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows))
         print("  saved.\n")
-    print("All labelled. Run: python scripts/eval.py --set real --verbose")
+    print(f"All labelled. Run: python scripts/eval.py --set {args.set} --verbose")
     return 0
 
 

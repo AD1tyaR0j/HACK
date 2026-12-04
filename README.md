@@ -142,6 +142,7 @@ There are 66 tests. They cover the verifier, hedges, negation, dates, budget, th
 
 **Datasets.** No external dataset is used.
 - `evals/golden.jsonl`, the **dev set**: 25 requests written and hand-labelled by the team, used for tuning and regression checks.
+- `evals/synthetic.jsonl`, the **synthetic set**: 40 client requests written by `openai/gpt-oss-120b` (Groq) from a persona × channel × style matrix with `scripts/generate_synthetic.py`. The generator never sees our fields or word lists, and the rules are never tuned on it. The team labels it by hand with `scripts/label.py --set synthetic`. **Disclosed as AI-generated; it is not user data.**
 - `evals/real.jsonl`, the **real set**: anonymised real client requests, never used for tuning. This is the accuracy to present. Build it with `scripts/import_requests.py` (which also scrubs emails, phones and links) and `scripts/label.py`. See [`evals/LABELING.md`](evals/LABELING.md).
 
 `python scripts/eval.py --set real` scores the real set, and `/eval` shows both sets.

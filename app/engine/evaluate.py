@@ -14,6 +14,8 @@ GOLDEN = ROOT / "evals" / "golden.jsonl"
 DATASETS = {
     "dev": (GOLDEN, "Development set: written by the team while tuning the rules"),
     "real": (ROOT / "evals" / "real.jsonl", "Real set: anonymised client requests, never used for tuning"),
+    "synthetic": (ROOT / "evals" / "synthetic.jsonl",
+                  "Synthetic set: AI-written requests (disclosed), hand-labelled by the team, never used for tuning"),
 }
 
 

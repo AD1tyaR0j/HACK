@@ -19,12 +19,12 @@ def main() -> int:
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--json")
     ap.add_argument("--strict", action="store_true")
-    ap.add_argument("--set", choices=sorted(DATASETS), default="dev", help="dev (default) or real")
+    ap.add_argument("--set", choices=sorted(DATASETS), default="dev", help="dev (default), real or synthetic")
     args = ap.parse_args()
     path = DATASETS[args.set][0]
     if not path.exists():
-        print(f"No {args.set} set yet ({path}). Import requests with scripts/import_requests.py.")
-        return 0 if args.set == "real" else 1
+        print(f"No {args.set} set yet ({path}).")
+        return 0 if args.set != "dev" else 1
     res = run_eval(path)
     m, ok = res["metrics"], res["passed"]
     print(f"{args.set} set: {res['requests']} labelled requests ({res['unlabelled']} unlabelled skipped), {res['labels']} slot labels\n")
