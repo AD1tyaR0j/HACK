@@ -4,7 +4,9 @@
 
 **Paste a messy client request. Get a draft brief that separates what the client actually said from what still needs their answer, with no invented facts.**
 
-Built for the *BriefReady* hackathon challenge (formerly named BriefReady).
+Built for the *BriefReady* hackathon challenge.
+
+**🔗 Live: [scopelight.onrender.com](https://scopelight.onrender.com)** · [workspace](https://scopelight.onrender.com/app) · [guided demo](https://scopelight.onrender.com/app?demo=1) · [accuracy dashboard](https://scopelight.onrender.com/eval)
 
 ![Scopelight](screenshots/1-hero.png)
 
