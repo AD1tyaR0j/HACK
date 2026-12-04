@@ -4,7 +4,7 @@
 
 **Paste a messy client request. Get a draft brief that separates what the client actually said from what still needs their answer, with no invented facts.**
 
-Built for the *BriefReady* hackathon challenge by **Team Quintet** (Aditya, Aditi, Smriti, Muskan, Divyesh), with the help of AI: Claude by Anthropic.
+Built for the *BriefReady* challenge at **CodeCrafters India 2026** by **Team Quintet** (Aditya, Aditi, Smriti, Muskan, Divyesh), with the help of AI: Claude by Anthropic.
 
 **🔗 Live: [scopelight.onrender.com](https://scopelight.onrender.com)** · [workspace](https://scopelight.onrender.com/app) · [guided demo](https://scopelight.onrender.com/app?demo=1) · [accuracy dashboard](https://scopelight.onrender.com/eval)
 
