@@ -24,15 +24,15 @@ Optional AI assist (and the AI agent's model planner) works with any OpenAI-comp
 
 | `LLM_PROVIDER` | Default model | Key |
 |---|---|---|
-| `gemini` (recommended, free tier) | `gemini-2.5-flash` | aistudio.google.com |
+| `groq` (tested live, free tier) | `openai/gpt-oss-120b` | console.groq.com |
+| `gemini` (free tier) | `gemini-2.5-flash` | aistudio.google.com |
 | `openai` | `gpt-4o-mini` | platform.openai.com |
 | `openrouter` | `meta-llama/llama-3.3-70b-instruct` | openrouter.ai |
 | `anthropic` | `claude-haiku-5-5` | console.anthropic.com |
-| `groq` | `llama-3.3-70b-versatile` | console.groq.com |
 | `ollama` (local, offline) | `llama3.1` | none: run `ollama pull llama3.1` |
 
 ```bash
-export LLM_PROVIDER=gemini LLM_API_KEY=your_key
+export LLM_PROVIDER=groq LLM_API_KEY=your_key
 ```
 
 `LLM_MODEL` and `LLM_BASE_URL` override the preset. Model names change, so check your provider's list. `/api/health` reports the provider and model in use (never the key).
