@@ -130,6 +130,12 @@ def favicon() -> FileResponse:
     return FileResponse(STATIC / "icon-32.png", media_type="image/png")
 
 
+@app.get("/login", include_in_schema=False)
+@app.get("/signup", include_in_schema=False)
+def auth_page() -> FileResponse:
+    return FileResponse(STATIC / "auth.html")  # accounts live in the browser; the server stores nothing
+
+
 @app.get("/app", include_in_schema=False)
 def workspace() -> FileResponse:
     return FileResponse(STATIC / "app.html")

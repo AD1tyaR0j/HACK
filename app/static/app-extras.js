@@ -296,3 +296,86 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && demo.act
     catch { toast("That share link is damaged"); }
   }
 })();
+
+/* =====================================================================
+   ACCOUNTS (browser-only): profile menu, Save to My briefs, drawer, welcome
+   ===================================================================== */
+(() => {
+  const A = window.ScopelightAccount;
+  if (!A) return;
+  const slot = $("#acct-slot");
+  const here = encodeURIComponent(location.pathname + location.search);
+
+  function renderNav() {
+    const s = A.current();
+    if (!s) {
+      slot.innerHTML = `<a href="/login?next=${here}" class="hide-sm">Log in</a><a class="btn btn-primary" href="/signup?next=${here}" style="padding:7px 14px">Sign up</a>`;
+      return;
+    }
+    slot.innerHTML = `<div class="acct"><button type="button" class="avatar-btn" id="avatar" aria-haspopup="true" aria-expanded="false" aria-label="Account menu for ${esc(s.name)}">${esc(A.initials(s.name))}</button></div>`;
+    $("#avatar").addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
+  }
+  function toggleMenu(force) {
+    const open = $(".acct-menu");
+    if (open || force === false) { open?.remove(); $("#avatar")?.setAttribute("aria-expanded", "false"); return; }
+    const s = A.current();
+    $(".acct").insertAdjacentHTML("beforeend", `<div class="acct-menu" role="menu">
+      <div class="who"><b>${esc(s.name)}</b><span class="small muted">${esc(s.email)}</span></div>
+      <button type="button" role="menuitem" id="m-briefs">📁 My briefs <span class="muted" style="margin-left:auto">${A.briefs().length}</span></button>
+      <button type="button" role="menuitem" id="m-out">↩ Sign out</button></div>`);
+    $("#avatar").setAttribute("aria-expanded", "true");
+    $("#m-briefs").addEventListener("click", () => { toggleMenu(false); openDrawer(); });
+    $("#m-out").addEventListener("click", () => { A.signOut(); toggleMenu(false); renderNav(); toast("Signed out"); });
+    $("#m-briefs").focus();
+  }
+  document.addEventListener("click", (e) => { if (!e.target.closest(".acct")) toggleMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { toggleMenu(false); closeDrawer(); } });
+
+  function openDrawer() {
+    closeDrawer();
+    const list = A.briefs();
+    document.body.insertAdjacentHTML("beforeend", `<div class="drawer-backdrop" id="dr-bg"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-h">
+        <div class="drawer-head"><h2 id="dr-h" style="font-size:1.1rem">My briefs</h2><button type="button" class="icon-btn btn-ghost" id="dr-x" aria-label="Close">✕</button></div>
+        <div class="drawer-body">${list.length ? list.map((b) => `
+          <div class="brief-card" data-id="${esc(b.id)}">
+            <span class="t">${esc(b.title)}</span>
+            <span class="meta"><span class="mini-ring" style="--p:${Math.round((b.confirmed / 11) * 100)}"></span>${b.confirmed}/11 confirmed · ${esc(new Date(b.saved).toLocaleDateString())}</span>
+            <span class="acts"><button type="button" class="chip primary" data-open>Open</button><button type="button" class="chip" data-del>Delete</button></span>
+          </div>`).join("") : `<p class="muted">No saved briefs yet. Review a request, then press <b>☆ Save</b> in the Brief tab.</p>`}</div>
+      </aside>`);
+    $("#dr-bg").addEventListener("click", closeDrawer);
+    $("#dr-x").addEventListener("click", closeDrawer);
+    $("#dr-x").focus();
+    document.querySelectorAll(".brief-card").forEach((c) => {
+      const b = list.find((x) => x.id === c.dataset.id);
+      c.querySelector("[data-open]").addEventListener("click", () => {
+        closeDrawer(); req.value = b.text; updateCount(); run().then(() => { if (b.brief) $("#brief").value = b.brief; selectTab("tab-brief"); });
+      });
+      c.querySelector("[data-del]").addEventListener("click", () => { A.deleteBrief(b.id); openDrawer(); toast("Deleted"); });
+    });
+  }
+  function closeDrawer() { $("#dr-bg")?.remove(); $(".drawer")?.remove(); }
+
+  $("#save-brief").addEventListener("click", () => {
+    if (!A.current()) { location.href = `/signup?next=${here}`; return; }
+    if (!state.original) return;
+    const first = state.original.split(REPLY_SEP)[0];
+    A.saveBrief({ title: first.replace(/\s+/g, " ").trim().slice(0, 60) + (first.length > 60 ? "…" : ""),
+      text: state.original, brief: $("#brief").value, confirmed: state.review?.counts.confirmed ?? 0 });
+    $("#save-brief").textContent = "★ Saved";
+    setTimeout(() => { $("#save-brief").textContent = "☆ Save"; }, 1800);
+    toast("Saved to My briefs");
+  });
+
+  const p = new URLSearchParams(location.search);
+  const s = A.current();
+  if (p.get("welcome") === "1" && s) {
+    const w = $("#welcome");
+    w.hidden = false;
+    w.innerHTML = `<span>👋 Welcome, <b>${esc(s.name.split(" ")[0])}</b>! Review a request, then press <b>☆ Save</b> to keep it in My briefs.</span><button type="button" class="chip" id="w-x">Got it</button>`;
+    $("#w-x").addEventListener("click", () => { w.hidden = true; });
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
+  renderNav();
+})();

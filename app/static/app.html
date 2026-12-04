@@ -44,11 +44,13 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         </button>
         <a class="hide-sm" href="/">About</a>
+        <div id="acct-slot" class="row" style="gap:8px"></div>
       </div>
     </div>
   </header>
 
   <main class="app-main">
+    <div id="welcome" class="welcome-banner" hidden></div>
     <section class="card composer" aria-labelledby="in-h">
       <div class="composer-head">
         <h1 id="in-h">Paste the client's request</h1>
@@ -159,6 +161,7 @@
                 <button type="button" data-download="brief">.md</button>
                 <button type="button" id="export-pdf">PDF</button>
                 <button type="button" id="export-doc">Word</button>
+                <button type="button" id="save-brief">☆ Save</button>
                 <button type="button" class="primary" data-copy="brief">Copy brief</button>
               </div></div>
             <label for="brief" class="sr-only">Brief (markdown)</label>
@@ -215,6 +218,7 @@
     <button type="button" class="chip" id="demo-exit">Exit demo</button>
   </div>
   <footer class="app-foot muted small">Scopelight makes drafts only. Review everything before sending it to a client.</footer>
+  <script src="/static/account.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/app-extras.js"></script>
 </body>

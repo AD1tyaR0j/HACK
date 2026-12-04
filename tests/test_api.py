@@ -72,3 +72,10 @@ def test_rate_limit(monkeypatch):
 def test_favicon_and_manifest():
     assert client.get("/favicon.ico").headers["content-type"] == "image/png"
     assert client.get("/static/manifest.webmanifest").json()["name"] == "Scopelight"
+
+
+def test_auth_pages_served():
+    for path in ("/login", "/signup"):
+        r = client.get(path)
+        assert r.status_code == 200 and 'id="form"' in r.text and "this browser" in r.text
+    assert client.get("/static/account.js").status_code == 200

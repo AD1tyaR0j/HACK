@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scopelight Account</title>
+  <meta name="description" content="Log in or create a Scopelight account to save your briefs. Accounts live only in your browser.">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <meta name="theme-color" content="#0b63ce">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/theme.js"></script>
+  <script type="module" src="/static/scene3d.js"></script>
+  <script src="/static/account.js"></script>
+</head>
+<body class="auth-body">
+  <main class="auth">
+    <!-- brand side: live 3D scene -->
+    <section class="auth-art" aria-hidden="true">
+      <div class="aurora"><span></span><span></span><span></span></div>
+      <a class="brand auth-brand" href="/">
+        <img src="/static/icon.svg" alt="" width="36" height="36" style="border-radius:10px">
+        <span class="wordmark">Scope<span>light</span></span>
+      </a>
+      <div class="scene-wrap auth-scene">
+        <canvas data-scene></canvas>
+        <div class="scene-ui"><span class="live"><span class="dot"></span>Live</span><span data-scene-caption>A messy client message…</span></div>
+      </div>
+      <div class="auth-pitch">
+        <h2>Every confirmed fact traces to the client’s own words.</h2>
+        <ul>
+          <li>Save every brief to your personal library</li>
+          <li>Pick up where you left off, any time</li>
+          <li>Your account stays in this browser. Nothing is sent to our server.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- form side -->
+    <section class="auth-panel">
+      <div class="auth-top">
+        <a href="/app" class="muted small auth-skip">Continue as guest →</a>
+        <button type="button" class="icon-btn btn-ghost" data-theme-toggle aria-label="Toggle dark mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+
+      <div class="auth-card" id="card">
+        <div class="auth-switch" role="tablist" aria-label="Account">
+          <button role="tab" id="tab-login" data-mode="login" aria-selected="true">Log in</button>
+          <button role="tab" id="tab-signup" data-mode="signup" aria-selected="false">Sign up</button>
+          <span class="auth-switch-pill" aria-hidden="true"></span>
+        </div>
+
+        <h1 id="title">Welcome back</h1>
+        <p class="muted" id="subtitle">Log in to open your saved briefs.</p>
+
+        <form id="form" novalidate>
+          <div class="afield" data-only="signup">
+            <input id="name" name="name" type="text" autocomplete="name" placeholder=" " maxlength="60">
+            <label for="name">Your name</label>
+            <svg class="field-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </div>
+          <div class="afield">
+            <input id="email" name="email" type="email" autocomplete="email" placeholder=" " required maxlength="120">
+            <label for="email">Email</label>
+            <svg class="field-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          </div>
+          <div class="afield">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder=" " required minlength="8" maxlength="128">
+            <label for="password">Password</label>
+            <svg class="field-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <button type="button" class="peek" id="peek" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="strength" data-only="signup" aria-live="polite">
+            <div class="strength-bars"><span></span><span></span><span></span><span></span></div>
+            <span id="strength-text" class="small muted">Use 8+ characters with a mix of letters, numbers and symbols.</span>
+          </div>
+          <label class="check" data-only="signup">
+            <input type="checkbox" id="agree">
+            <span>I understand my account and saved briefs stay in <b>this browser only</b>.</span>
+          </label>
+
+          <p class="auth-error" id="error" role="alert" hidden></p>
+          <button type="submit" class="primary btn-lg auth-submit" id="submit">Log in</button>
+        </form>
+
+        <p class="auth-foot small muted" id="foot">New here? <a href="/signup" data-go="signup">Create an account</a></p>
+      </div>
+      <p class="auth-note small muted">Accounts are a convenience, not a requirement: everything works as a guest.</p>
+    </section>
+  </main>
+
+  <script>
+  "use strict";
+  (function () {
+    var A = window.ScopelightAccount, $ = function (s) { return document.querySelector(s); };
+    var next = new URLSearchParams(location.search).get("next");
+    var safeNext = next && /^\/[a-z0-9/?=&#._-]*$/i.test(next) && !next.startsWith("//") ? next : "/app";
+    if (A.current()) { location.replace(safeNext); return; }
+    var mode = location.pathname.indexOf("signup") >= 0 ? "signup" : "login";
+    var COPY = {
+      login: { title: "Welcome back", sub: "Log in to open your saved briefs.", btn: "Log in", foot: 'New here? <a href="/signup" data-go="signup">Create an account</a>', ac: "current-password" },
+      signup: { title: "Create your account", sub: "Save every brief and pick up where you left off.", btn: "Create account", foot: 'Already have an account? <a href="/login" data-go="login">Log in</a>', ac: "new-password" },
+    };
+
+    function setMode(m, push) {
+      mode = m;
+      var c = COPY[m];
+      $("#card").dataset.mode = m;
+      $("#title").textContent = c.title; $("#subtitle").textContent = c.sub;
+      $("#submit").textContent = c.btn; $("#foot").innerHTML = c.foot;
+      $("#password").setAttribute("autocomplete", c.ac);
+      document.querySelectorAll(".auth-switch [role=tab]").forEach(function (t) { t.setAttribute("aria-selected", String(t.dataset.mode === m)); });
+      document.querySelectorAll("[data-only]").forEach(function (el) { el.hidden = el.dataset.only !== m; });
+      document.title = (m === "signup" ? "Sign up" : "Log in") + " · Scopelight";
+      showError("");
+      if (push) history.replaceState(null, "", "/" + m + location.search);
+      $("#foot").querySelectorAll("[data-go]").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); setMode(a.dataset.go, true); }); });
+    }
+    function showError(msg) { var e = $("#error"); e.textContent = msg; e.hidden = !msg; if (msg) { $("#card").classList.remove("shake"); void $("#card").offsetWidth; $("#card").classList.add("shake"); } }
+
+    document.querySelectorAll(".auth-switch [role=tab]").forEach(function (t) { t.addEventListener("click", function () { setMode(t.dataset.mode, true); }); });
+    $("#form").addEventListener("input", function () { if (!$("#error").hidden) showError(""); });
+    $("#agree").addEventListener("change", function () { if (!$("#error").hidden) showError(""); });
+    $("#peek").addEventListener("click", function () {
+      var p = $("#password"), show = p.type === "password";
+      p.type = show ? "text" : "password";
+      this.setAttribute("aria-pressed", String(show)); this.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+
+    var LEVELS = ["Too short", "Weak", "Okay", "Good", "Strong"];
+    $("#password").addEventListener("input", function () {
+      if (mode !== "signup") return;
+      var v = this.value, s = 0;
+      if (v.length >= 8) { s = 1; if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++; if (/\d/.test(v)) s++; if (/[^A-Za-z0-9]/.test(v) || v.length >= 14) s++; }
+      $(".strength").dataset.level = s;
+      $("#strength-text").textContent = v ? LEVELS[s] : "Use 8+ characters with a mix of letters, numbers and symbols.";
+    });
+
+    $("#form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!A.available()) return showError("This browser blocks local storage, so accounts can't be used here. You can still continue as a guest.");
+      var name = $("#name").value.trim(), email = $("#email").value.trim(), pw = $("#password").value;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError("Enter a valid email address.");
+      if (pw.length < 8) return showError("Your password needs at least 8 characters.");
+      if (mode === "signup") {
+        if (name.length < 2) return showError("Tell us your name (2+ characters).");
+        if (!$("#agree").checked) return showError("Please confirm you understand the account stays in this browser.");
+      }
+      var btn = $("#submit"); btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span> ' + (mode === "signup" ? "Creating…" : "Logging in…");
+      try {
+        if (mode === "signup") await A.signUp(name, email, pw); else await A.logIn(email, pw);
+        $("#card").classList.add("success");
+        btn.textContent = "✓ Done";
+        setTimeout(function () { location.href = safeNext + (safeNext.indexOf("?") >= 0 ? "&" : "?") + "welcome=1"; }, 650);
+      } catch (err) {
+        showError(err.message || "Something went wrong.");
+        btn.disabled = false; btn.textContent = COPY[mode].btn;
+      }
+    });
+    setMode(mode, false);
+  })();
+  </script>
+</body>
+</html>

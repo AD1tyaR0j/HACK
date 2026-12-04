@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0: login and signup
+
+- New `/login` and `/signup` page: split layout with the live 3D scene, floating-label inputs, password strength meter, show/hide password, friendly validation, light and dark themes, mobile layout.
+- Accounts live only in the browser: passwords are salted and hashed with PBKDF2 (Web Crypto, 150k iterations), and nothing is sent to the server.
+- Signed-in extras: profile menu with initials avatar, "☆ Save" to a **My briefs** library (open or delete), welcome banner. Guests keep full access.
+
 ## 0.7.2: synthetic set labelled and scored (first unseen measurement)
 
 - 40 synthetic requests labelled (AI-assisted, using the `evals/LABELING.md` rules; team spot-check pending).
