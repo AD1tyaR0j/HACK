@@ -584,8 +584,12 @@ body.demo-on .app-foot { padding-bottom: 110px; }
   padding: 22px 44px 8px 44px; transition: border-color .15s, box-shadow .15s; }
 .afield input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
 .afield label { position: absolute; left: 44px; top: 15px; color: var(--muted); pointer-events: none; transition: transform .15s, font-size .15s, top .15s; }
-.afield input:focus + label, .afield input:not(:placeholder-shown) + label { top: 7px; font-size: .74rem; font-weight: 600; color: var(--accent); }
+.afield input:focus + label, .afield input:not(:placeholder-shown) + label, .afield.filled label,
+.afield input:-webkit-autofill + label, .afield input:autofill + label { top: 7px; font-size: .74rem; font-weight: 600; color: var(--accent); }
 .field-ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+.afield input:-webkit-autofill { animation: autofillStart .01s; -webkit-text-fill-color: var(--text); box-shadow: 0 0 0 40px var(--surface-2) inset; }
+.afield input:-webkit-autofill:focus { box-shadow: 0 0 0 40px var(--surface-2) inset, 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+@keyframes autofillStart { from { opacity: 1; } to { opacity: 1; } }
 .peek { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--muted); }
 .peek svg { width: 18px; height: 18px; }
 .peek[aria-pressed="true"] { color: var(--accent); }

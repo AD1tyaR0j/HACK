@@ -136,13 +136,22 @@
     });
 
     var LEVELS = ["Too short", "Weak", "Okay", "Good", "Strong"];
-    $("#password").addEventListener("input", function () {
+    // keep floating labels and the strength meter right even when the browser or a password manager autofills
+    function sync() {
+      document.querySelectorAll(".afield input").forEach(function (i) { i.parentNode.classList.toggle("filled", !!i.value); });
+      updateStrength();
+    }
+    document.querySelectorAll(".afield input").forEach(function (i) {
+      ["input", "change", "blur", "animationstart"].forEach(function (ev) { i.addEventListener(ev, sync); });
+    });
+    var ticks = 0, poll = setInterval(function () { sync(); if (++ticks > 20) clearInterval(poll); }, 250);
+    function updateStrength() {
       if (mode !== "signup") return;
-      var v = this.value, s = 0;
+      var v = $("#password").value, s = 0;
       if (v.length >= 8) { s = 1; if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++; if (/\d/.test(v)) s++; if (/[^A-Za-z0-9]/.test(v) || v.length >= 14) s++; }
       $(".strength").dataset.level = s;
       $("#strength-text").textContent = v ? LEVELS[s] : "Use 8+ characters with a mix of letters, numbers and symbols.";
-    });
+    }
 
     $("#form").addEventListener("submit", async function (e) {
       e.preventDefault();
