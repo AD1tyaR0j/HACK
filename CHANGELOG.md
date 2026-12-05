@@ -2,7 +2,8 @@
 
 ## 1.3.0: hand-drawn notebook redesign
 
-- Every page except the landing hero redesigned as a hand-drawn notebook: paper with a dot grid, ink outlines with wobbly hand-drawn corners and hard ink shadows, handwritten headings (Kalam, Caveat), highlighter statuses (Confirmed green, Unclear yellow, Missing pink), sticky notes with tape, lined paper for the request, reply and brief boxes, notebook-divider tabs, wavy underlines and circled vague words. Dark mode is a chalkboard.
+- The landing hero now matches too: dotted paper (chalkboard in dark mode) instead of the glowing gradient, a handwritten headline with highlighter strokes, ink-outlined bubbles, buttons and logo tile. The crowd and animation are unchanged.
+- Every page redesigned as a hand-drawn notebook: paper with a dot grid, ink outlines with wobbly hand-drawn corners and hard ink shadows, handwritten headings (Kalam, Caveat), highlighter statuses (Confirmed green, Unclear yellow, Missing pink), sticky notes with tape, lined paper for the request, reply and brief boxes, notebook-divider tabs, wavy underlines and circled vague words. Dark mode is a chalkboard.
 - Landing sections rebuilt: two characters reading the same vague message differently, sticky-note problem cards, numbered steps with hand-drawn arrows, a checked-claims flow with a stamp, a sticky-note board of outputs, character portraits for who it is for, and a sticky-note call to action.
 - The 3D scenes and models are gone: the workspace empty state, the login page and the landing sections use the same hand-drawn characters as the hero (shared in `doodles.js`) and new ink icons. three.js is no longer loaded on any page.
 - Dashboard bars are hatched with ink outlines; answer form and proposal pages restyled; no sideways scrolling at phone width.

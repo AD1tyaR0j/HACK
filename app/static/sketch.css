@@ -142,14 +142,6 @@ mark.hl.confirmed { --hl: var(--hl-g); } mark.hl.unclear { --hl: var(--hl-y); } 
 .circled::after { content: ""; position: absolute; inset: -.18em -.3em; border: 2.4px solid var(--miss-line); border-radius: 50% 46% 52% 48% / 58% 44% 56% 42%; transform: rotate(-3deg); pointer-events: none; }
 .hand-note { font-family: var(--note); font-size: 1.45rem; line-height: 1.1; color: var(--ink-2); }
 
-/* the landing hero keeps its original colours */
-.ch { --ok-bg: #dcf5e4; --ok-fg: #14532d; --ok-line: #22a05a; --warn-bg: #fdf0cc; --warn-fg: #6b4300; --miss-bg: #fde4e4; --miss-fg: #7f1d1d;
-  --ex-bg: #e8e9ee; --ex-fg: #3c4250; --accent: #0b63ce; --accent-2: #0a58b8; --accent-text: #fff; --border-2: #c8d2e0; --surface: #fff; --text: #0f172a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ch { --ok-bg: #12301f; --ok-fg: #a7ecc0; --warn-bg: #352708; --warn-fg: #ffd98a;
-  --miss-bg: #361515; --miss-fg: #ffb4b4; --ex-bg: #262832; --ex-fg: #c3c8d3; --accent: #4cc2ff; --accent-2: #7dd3fc; --accent-text: #0a0f1a; --surface: #121a2a; --text: #e7eef8; --border-2: #30405e; } }
-:root[data-theme="dark"] .ch { --ok-bg: #12301f; --ok-fg: #a7ecc0; --warn-bg: #352708; --warn-fg: #ffd98a;
-  --miss-bg: #361515; --miss-fg: #ffb4b4; --ex-bg: #262832; --ex-fg: #c3c8d3; --accent: #4cc2ff; --accent-2: #7dd3fc; --accent-text: #0a0f1a; --surface: #121a2a; --text: #e7eef8; --border-2: #30405e; }
-
 /* ===================== landing (below the hero) ===================== */
 .marquee { border-block: 2px solid var(--ink); background: var(--hl-y) !important; transform: rotate(-.6deg); margin: 6px -10px; position: relative; z-index: 2; }
 .marquee .mq { font-family: var(--hand); font-size: 1.05rem; }
@@ -274,3 +266,42 @@ mark.hl.confirmed { --hl: var(--hl-g); } mark.hl.unclear { --hl: var(--hl-y); } 
 html, body { overflow-x: clip; }
 .ev-head, .ev-head > *, .tabs { min-width: 0; max-width: 100%; }
 .marquee { margin-inline: 0; }
+
+/* ===================== landing hero, in the notebook theme ===================== */
+.ch { --ch-base: var(--paper); --ch-ink: var(--ink); --ch-ink2: var(--ink-2); --ch-muted: var(--muted); --ch-panel: var(--card);
+  --ch-ac: 24,100,171; --ch-mark1: var(--hl-y); --ch-mark2: var(--hl-g);
+  background-color: var(--paper) !important; background-image: radial-gradient(var(--ink-soft) .8px, transparent 1px) !important; background-size: 24px 24px !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ch { --ch-ac: 116,192,252; --ch-mark1: rgba(255,224,102,.42); --ch-mark2: rgba(140,233,154,.38); } }
+:root[data-theme="dark"] .ch { --ch-ac: 116,192,252; --ch-mark1: rgba(255,224,102,.42); --ch-mark2: rgba(140,233,154,.38); }
+.ch .ch-bg i, .ch .ch-bg .grain { display: none; }
+.ch .ch-bg .dome { display: none; }
+.ch-kick { font-family: var(--note); font-size: 1.55rem !important; font-weight: 700; letter-spacing: 0 !important; text-transform: none !important; color: #1c1b1f !important;
+  padding: 0 .35em; transform: rotate(-2deg); background: linear-gradient(100deg, transparent 2%, var(--hl-y) 4%, var(--hl-y) 95%, transparent 98%) 0 70% / 100% 60% no-repeat; }
+.ch-kick i { display: none; }
+.ch h1 { font-family: var(--hand) !important; font-weight: 700; letter-spacing: -.01em !important; line-height: 1.12 !important; color: var(--ink); }
+.ch h1 em .w { background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important; color: var(--accent) !important; padding: 0; }
+.ch .mk::after { height: .42em !important; bottom: .1em !important; border-radius: 3px 10px 4px 12px !important; transform-origin: 0 50%; }
+.ch .m1::after { transform: scaleX(1) rotate(-1deg) !important; opacity: .95 !important; }  /* highlighter stays on; the animation still re-strokes it */
+.ch .m2::after { transform: scaleX(1) rotate(.6deg) !important; opacity: .95 !important; }
+.ch .mk.hit::after { animation: ch-restroke 1.2s ease-out !important; }
+@keyframes ch-restroke { 0% { transform: scaleX(0); } 45%, 100% { transform: scaleX(1); } }
+.ch-lead { color: var(--text-2) !important; font-size: 1.15rem; }
+.ch-ctas .btn { border: 2px solid var(--ink) !important; border-radius: var(--rough-2) !important; box-shadow: var(--shadow-ink-sm) !important; font-weight: 700;
+  transition: transform .12s, box-shadow .12s; }
+.ch-ctas .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 4px 0 var(--ink) !important; }
+.ch-ctas .btn:active { transform: translate(2px, 2px); box-shadow: none !important; }
+.ch-ctas .btn-primary { background: var(--accent) !important; color: var(--accent-text) !important; }
+.ch-ctas .btn-primary::after { display: none; }
+.ch-glass { background: var(--card) !important; backdrop-filter: none !important; color: var(--ink) !important; }
+.ch-note { font-family: var(--hand); font-size: .98rem !important; color: var(--ink-2) !important; }
+.ch-tile { border: 2.4px solid var(--ink); border-radius: 18px 12px 20px 10px / 12px 20px 10px 18px !important; box-shadow: 3px 4px 0 var(--ink) !important;
+  background: var(--card) !important; }
+.ch-cbox, .ch-tip .tbox { border: 2px solid var(--ink) !important; box-shadow: 2px 3px 0 var(--ink) !important; background: var(--card) !important; color: var(--ink) !important; }
+.ch-cbox { border-radius: var(--rough-2) !important; font-family: var(--hand); font-size: .95rem; }
+.ch-cbox .lab { background: var(--hl-v) !important; color: #1c1b1f !important; border: 1.2px solid var(--ink); }
+.ch-tip .tbox { border-radius: var(--rough-3) !important; font-family: var(--hand); font-size: .98rem !important; font-weight: 700 !important; }
+.ch-tip .tbox::after { background: var(--card) !important; border-color: var(--ink) !important; border-width: 0 2px 2px 0 !important; border-style: solid !important; bottom: -6px !important; }
+.ch .tg { --hl: var(--hl-y); color: #1c1b1f !important; border: 1.2px solid var(--ink);
+  background: linear-gradient(100deg, transparent 1%, var(--hl) 4%, var(--hl) 96%, transparent 99%) !important; transform: rotate(-1.5deg); font-family: var(--font); }
+.ch .tg.confirmed { --hl: var(--hl-g); } .ch .tg.missing { --hl: var(--hl-p); } .ch .tg.excluded { --hl: #dee2e6; }
+.ch-p .ok { border: 1.6px solid var(--ink); }
