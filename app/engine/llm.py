@@ -5,6 +5,7 @@ import base64
 import json
 import os
 import re
+import time
 from typing import Any, Protocol
 
 import httpx
@@ -148,6 +149,13 @@ def _key_and_base() -> tuple[str, str, str] | None:
     return key, s["base_url"], s["provider"]
 
 
+def _retry_after(r: httpx.Response) -> float:
+    try:
+        return min(8.0, max(1.0, float(r.headers.get("retry-after", "3"))))
+    except ValueError:
+        return 3.0
+
+
 def transcriber():
     """Return fn(audio_bytes, filename) -> text, or None when no speech model is available."""
     kb = _key_and_base()
@@ -157,12 +165,16 @@ def transcriber():
     key, base, _ = kb
 
     def run(audio: bytes, name: str) -> str:
-        try:
-            r = httpx.post(f"{base.rstrip('/')}/audio/transcriptions", headers={"Authorization": f"Bearer {key}"},
-                           data={"model": model, "response_format": "json", "temperature": "0"},
-                           files={"file": (name, audio, "application/octet-stream")}, timeout=60)
-        except httpx.HTTPError as e:
-            raise LLMError(f"speech-to-text failed: {type(e).__name__}") from e
+        for attempt in range(2):  # free tiers rate-limit: wait briefly and retry once
+            try:
+                r = httpx.post(f"{base.rstrip('/')}/audio/transcriptions", headers={"Authorization": f"Bearer {key}"},
+                               data={"model": model, "response_format": "json", "temperature": "0"},
+                               files={"file": (name, audio, "application/octet-stream")}, timeout=60)
+            except httpx.HTTPError as e:
+                raise LLMError(f"speech-to-text failed: {type(e).__name__}") from e
+            if r.status_code != 429 or attempt:
+                break
+            time.sleep(_retry_after(r))
         if r.status_code != 200:
             raise LLMError(f"speech-to-text returned HTTP {r.status_code}")
         try:
@@ -185,8 +197,13 @@ def ocr(image: bytes, mime: str) -> str:
     key, base, _ = kb
     url = f"data:{mime};base64,{base64.b64encode(image).decode()}"
     client = OpenAICompatible(base, key, model, timeout=60)
-    msg = client._message(client._post({"model": model, "temperature": 0, "messages": [{"role": "user", "content": [
-        {"type": "text", "text": OCR_PROMPT}, {"type": "image_url", "image_url": {"url": url}}]}]}))
+    payload = {"model": model, "temperature": 0, "messages": [{"role": "user", "content": [
+        {"type": "text", "text": OCR_PROMPT}, {"type": "image_url", "image_url": {"url": url}}]}]}
+    r = client._post(payload)
+    if r.status_code == 429:  # free tiers rate-limit: wait briefly and retry once
+        time.sleep(_retry_after(r))
+        r = client._post(payload)
+    msg = client._message(r)
     text = re.sub(r"^```\w*\n?|```$", "", (msg.get("content") or "").strip()).strip()
     return dedupe_lines(text)
 

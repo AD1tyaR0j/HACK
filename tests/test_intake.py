@@ -118,3 +118,19 @@ def test_endpoints():
     r = client.post("/api/chat-import", json={"text": ANDROID})
     assert r.status_code == 200 and r.json()["client"] == "Meera Shah"
     assert client.post("/api/chat-import", json={}).status_code == 422
+
+
+def test_ocr_retries_once_on_rate_limit(monkeypatch):
+    import httpx
+    calls = []
+
+    def fake_post(self, payload):
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"retry-after": "1"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Budget is Rs. 60,000."}}]})
+    monkeypatch.setenv("LLM_API_KEY", "x")
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setattr(llm.OpenAICompatible, "_post", fake_post)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    assert llm.ocr(b"img", "image/png") == "Budget is Rs. 60,000." and len(calls) == 2
