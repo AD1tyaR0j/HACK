@@ -1,8 +1,8 @@
 "use strict";
 /* Landing hero: a crowd of clients walks past. A vague request pops up over one person,
    Scopelight types the question to ask, throws it along an arc, and a confirmed answer
-   comes back. Inspired by "signal-led" crowd heroes; people are original SVG figures
-   drawn here (no external images, no libraries). Pauses off-screen; a still frame with
+   comes back. Inspired by "signal-led" crowd heroes; people are original hand-drawn style SVG
+   characters drawn here (no external images, no libraries). Pauses off-screen; a still frame with
    reduced motion. */
 (() => {
   const root = document.querySelector(".ch");
@@ -16,52 +16,86 @@
     { tag: "Unclear", tc: "unclear", ask: "Maybe a blog… not sure", lab: "Question", line: "Do you need the blog at launch?", rtag: "Out of scope", rc: "excluded", reply: "Not at launch, later" },
   ];
 
-  /* ---------- original flat figures, generated as SVG data URIs ---------- */
-  const SKIN = ["#f6d3b3", "#e9b991", "#cf9468", "#a26a45", "#6f4a33"];
-  const HAIR = ["#2b2118", "#4a3426", "#7a4b2a", "#1d1d24", "#b07b3e", "#8f8f99"];
-  const SHIRT = ["#7aa7e8", "#f2a07b", "#9b8fe0", "#6cc3a8", "#f3c969", "#e88aa6", "#5d6b82", "#a9b8cc", "#4fb3d9", "#d9845f"];
-  const PANTS = ["#2f3b52", "#55627a", "#3d4a63", "#8a7a68", "#26324a"];
-  const INK = "#1f2a3d";
+  /* ---------- hand-drawn monochrome characters (original), generated as SVG data URIs ----------
+     Upper bodies in ink line art: white faces, solid black hair, patterned clothes, a white
+     sticker edge. Parts are mixed from a seed so every person looks different. */
+  const INK = "#18181b", G1 = "#ededed", G2 = "#bdbdbd", G3 = "#3b3b40";
   function figure(seed) {
     const r = (n) => { seed = (seed * 9301 + 49297) % 233280; return Math.floor((seed / 233280) * n); };
-    const skin = SKIN[r(5)], hair = HAIR[r(6)], shirt = SHIRT[r(10)], pants = PANTS[r(5)];
-    const style = r(5), prop = r(4), skirt = r(4) === 0, stride = 4 + r(5);
-    const hairSvg = [
-      `<path d="M36 28c0-10 6-16 14-16s14 6 14 16c-3-5-8-7-14-7s-11 2-14 7z" fill="${hair}"/>`,
-      `<path d="M35 31c-2-13 5-20 15-20s17 7 15 20l3 22c-4 2-8 1-10-1l-1-14H43l-1 14c-2 2-6 3-10 1z" fill="${hair}"/>`,
-      `<circle cx="50" cy="12" r="6" fill="${hair}" stroke="${INK}" stroke-width="2"/><path d="M36 28c0-10 6-15 14-15s14 5 14 15c-4-5-9-6-14-6s-10 1-14 6z" fill="${hair}"/>`,
-      `<path d="M34 24c0-8 7-12 16-12s16 4 16 12H34z" fill="${shirt}" stroke="${INK}" stroke-width="2"/><path d="M60 22h10" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
-      `<g fill="${hair}" stroke="${INK}" stroke-width="1.6"><circle cx="40" cy="20" r="6"/><circle cx="48" cy="15" r="6"/><circle cx="57" cy="16" r="6"/><circle cx="62" cy="23" r="5"/><circle cx="37" cy="27" r="4.5"/></g>`,
-    ][style];
-    const back = style === 1 ? hairSvg : "", front = style === 1 ? "" : hairSvg;
-    const props = [
-      `<rect x="67" y="70" width="9" height="15" rx="2" fill="#2d3a52" stroke="${INK}" stroke-width="2"/>`,  // phone
-      `<path d="M41 50l20 34" stroke="${INK}" stroke-width="2.2"/><rect x="58" y="80" width="18" height="14" rx="3" fill="#e9dcc7" stroke="${INK}" stroke-width="2"/>`, // bag
-      `<rect x="24" y="72" width="16" height="12" rx="2" fill="#d8e1ee" stroke="${INK}" stroke-width="2"/>`, // laptop
-      "",
-    ][prop];
-    const legs = skirt
-      ? `<path d="M38 86h24l5 22H33z" fill="${pants}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-         <path d="M43 108l-2 20M57 108l2 20" stroke="${skin}" stroke-width="6" stroke-linecap="round"/><path d="M43 108l-2 20M57 108l2 20" stroke="${INK}" stroke-width="1.4" stroke-linecap="round" opacity=".5"/>`
-      : `<path d="M42 86l-${stride - 2} 42M58 86l${stride} 42" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>
-         <path d="M42 86l-${stride - 2} 42M58 86l${stride} 42" stroke="${pants}" stroke-width="8" stroke-linecap="round"/>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 136">
-      ${back}
-      ${legs}
-      <ellipse cx="${42 - stride}" cy="130" rx="7" ry="3.6" fill="${INK}"/><ellipse cx="${60 + stride}" cy="130" rx="7" ry="3.6" fill="${INK}"/>
-      <path d="M33 52c4-5 10-7 17-7s13 2 17 7l4 36H29z" fill="${shirt}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M34 54l-6 30M66 54l6 30" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>
-      <path d="M34 54l-6 30M66 54l6 30" stroke="${shirt}" stroke-width="6" stroke-linecap="round"/>
-      <circle cx="28" cy="86" r="4" fill="${skin}" stroke="${INK}" stroke-width="1.8"/><circle cx="72" cy="86" r="4" fill="${skin}" stroke="${INK}" stroke-width="1.8"/>
-      ${props}
-      <rect x="45" y="38" width="10" height="9" fill="${skin}" stroke="${INK}" stroke-width="2"/>
-      <circle cx="50" cy="28" r="14" fill="${skin}" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="55" cy="28" r="1.6" fill="${INK}"/><path d="M54 34q3 1.5 5-1" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      ${front}
-    </svg>`;
+    const S = `stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`;
+    const rx = 17 + r(4), ry = 21 + r(4), cy = 50;
+    const hairKind = r(9), top = r(6), face = r(4), glasses = r(10) < 4, fh = r(6), pose = r(3);
+    const id = "c" + r(1e5);
+
+    // clothes
+    const body = `M18 152 L21 108 Q24 89 44 85 L52 82 Q60 88 68 82 L76 85 Q96 89 99 108 L102 152 Z`;
+    let cloth = "", over = "";
+    if (top === 0) cloth = `<path d="${body}" fill="#fff" ${S}/>`;                                     // plain tee
+    if (top === 1) cloth = `<path d="${body}" fill="${INK}" ${S}/><path d="M60 108 l4 9 h9 l-7 6 l3 10 l-9 -6 l-9 6 l3 -10 l-7 -6 h9 z" fill="#fff"/>`; // black tee, star
+    if (top === 2) cloth = `<path d="${body}" fill="#fff" ${S}/><g clip-path="url(#${id})" stroke="${INK}" stroke-width="3.2">${
+      Array.from({ length: 9 }, (_, i) => `<path d="M10 ${96 + i * 7}h100"/>`).join("")}</g>`;  // stripes
+    if (top === 3) cloth = `<path d="${body}" fill="${G3}" ${S}/><g clip-path="url(#${id})" fill="#fff">${
+      Array.from({ length: 40 }, (_, i) => `<circle cx="${14 + (i % 8) * 13 + ((i >> 3) % 2) * 6}" cy="${94 + (i >> 3) * 12}" r="1.3"/>`).join("")}</g>`; // dotted sweater
+    if (top === 4) { cloth = `<path d="${body}" fill="${G1}" ${S}/>`;                                  // hoodie
+      over = `<path d="M38 88 Q60 112 82 88" fill="none" ${S}/><path d="M53 101v16M67 101v16" ${S}/><circle cx="53" cy="118" r="1.8" fill="${INK}"/><circle cx="67" cy="118" r="1.8" fill="${INK}"/>`; }
+    if (top === 5) { cloth = `<path d="${body}" fill="#fff" ${S}/><g clip-path="url(#${id}i)" stroke="${INK}" stroke-width="3">${
+      Array.from({ length: 9 }, (_, i) => `<path d="M40 ${94 + i * 7}h40"/>`).join("")}</g>`;           // jacket over striped tee
+      over = `<path d="M50 84 L46 108 L54 118 L52 152 M70 84 L74 108 L66 118 L68 152" fill="none" ${S}/>`; }
+    const clips = `<clipPath id="${id}"><path d="${body}"/></clipPath><clipPath id="${id}i"><path d="M52 84 L48 152 H72 L68 84 Z"/></clipPath>`;
+
+    // hands: some hold a phone in front
+    const sleeve = top === 1 || top === 3 ? G3 : top === 4 ? G1 : "#fff";
+    const hands = pose === 0
+      ? `<path d="M22 146 Q30 128 50 124" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round"/><path d="M22 146 Q30 128 50 124" fill="none" stroke="${sleeve}" stroke-width="10.5" stroke-linecap="round"/>
+         <rect x="54" y="104" width="16" height="25" rx="3.5" transform="rotate(-14 62 116)" fill="${G3}" ${S}/><rect x="57" y="107" width="10" height="17" rx="1.5" transform="rotate(-14 62 116)" fill="#fff"/>
+         <path d="M48 118 q8 -6 14 2 q1 7 -6 8 q-7 0 -8 -10z" fill="#fff" ${S}/>`
+      : pose === 1 ? `<path d="M30 112 Q33 130 31 152M90 112 Q87 130 89 152" fill="none" ${S}/>` : "";
+
+    // hair behind the head
+    const blob = (cx, cy, R, n) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.283;
+      return `<circle cx="${(cx + Math.cos(a) * R).toFixed(1)}" cy="${(cy + Math.sin(a) * R * 0.86).toFixed(1)}" r="${(R * 0.42).toFixed(1)}"/>`; }).join("");
+    let back = "", front = "";
+    if (hairKind === 0) { back = `<g fill="${INK}" ${S}>${blob(60, 40, 24, 13)}<circle cx="60" cy="40" r="24"/></g>`;   // afro
+      front = `<g stroke="#fff" stroke-width="1.6" stroke-linecap="round">${Array.from({ length: 14 }, (_, i) => `<path d="M${40 + (i * 37) % 42} ${20 + (i * 13) % 22}l2 1"/>`).join("")}</g>`; }
+    if (hairKind === 1) back = `<path d="M40 44 Q36 18 60 18 Q86 18 81 44 L84 92 Q74 98 66 90 L64 60 H56 L54 90 Q46 98 36 92 Z" fill="${INK}" ${S}/>`; // long
+    if (hairKind === 2) front = `<path d="M${60 - rx - 1} 46 Q${58 - rx} 22 60 22 Q${62 + rx} 20 ${60 + rx + 1} 44 Q74 32 64 34 Q52 36 ${60 - rx + 2} 44 Z" fill="${INK}" ${S}/>`; // quiff
+    if (hairKind === 3) front = `<path d="M${60 - rx} 44 Q${60 - rx} 24 60 24 Q${60 + rx} 24 ${60 + rx} 44 Q70 34 60 34 Q50 34 ${60 - rx} 44 Z" fill="${G2}" ${S}/>`; // buzz
+    if (hairKind === 4) front = `<path d="M47 34l3 -5M56 30l1 -5M65 30l-1 -5" ${S}/>`;  // bald
+    if (hairKind === 5) { back = `<circle cx="60" cy="18" r="9" fill="${INK}" ${S}/>`;  // bun
+      front = `<path d="M${60 - rx} 46 Q${60 - rx} 25 60 25 Q${60 + rx} 25 ${60 + rx} 46 Q66 32 52 36 Q46 38 ${60 - rx} 46 Z" fill="${INK}" ${S}/>`; }
+    if (hairKind === 6) front = `<g fill="${INK}" ${S}>${[42, 50, 59, 68, 77].map((x, i) => `<circle cx="${x}" cy="${30 + (i % 2) * 3}" r="7"/>`).join("")}</g>`; // curly
+    if (hairKind === 7) front = `<path d="M${60 - rx - 2} 42 Q${60 - rx} 18 60 18 Q${60 + rx} 18 ${60 + rx + 2} 42 Z" fill="${G2}" ${S}/><path d="M${60 - rx - 3} 42 H${60 + rx + 3}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M50 24v14M60 20v18M70 24v14" stroke="${INK}" stroke-width="1.6"/>`; // beanie
+    if (hairKind === 8) front = `<path d="M${60 - rx} 44 Q${56 - rx} 20 62 21 Q${66 + rx} 23 ${60 + rx} 42 Q68 30 58 33 Q50 36 ${60 - rx} 44 Z" fill="#fff" ${S}/><path d="M50 30q6 -4 14 -2M54 26q8 -2 14 2" fill="none" stroke="${INK}" stroke-width="1.8"/>`; // white side part
+
+    // face
+    const jaw = face === 3 ? `<path d="M${60 - rx} 40 Q${60 - rx} ${cy + ry} 60 ${cy + ry} Q${60 + rx} ${cy + ry} ${60 + rx} 40 Q${60 + rx} ${cy - ry} 60 ${cy - ry} Q${60 - rx} ${cy - ry} ${60 - rx} 40 Z" fill="#fff" ${S}/>`
+      : `<ellipse cx="60" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" ${S}/>`;
+    const ears = `<ellipse cx="${60 - rx}" cy="52" rx="4" ry="6" fill="#fff" ${S}/><ellipse cx="${60 + rx}" cy="52" rx="4" ry="6" fill="#fff" ${S}/>`;
+    const eyes = face === 1
+      ? `<path d="M50 50q3 -3 6 0M64 50q3 -3 6 0" fill="none" ${S}/>`
+      : `<circle cx="53" cy="50" r="2" fill="${INK}"/><circle cx="67" cy="50" r="2" fill="${INK}"/>`;
+    const brows = r(2) ? `<path d="M49 43l7 -1M64 42l7 1" ${S}/>` : `<path d="M49 42q4 -3 8 0M63 42q4 -3 8 0" fill="none" ${S}/>`;
+    const specs = glasses ? `<circle cx="53" cy="50" r="6.5" fill="none" ${S}/><circle cx="67" cy="50" r="6.5" fill="none" ${S}/><path d="M59.5 50h1M46.5 49l-4 -1M73.5 49l4 -1" ${S}/>` : "";
+    const nose = r(2) ? `<path d="M60 52q-4 7 1 8" fill="none" ${S}/>` : `<path d="M58 58q2 2 4 0" fill="none" ${S}/>`;
+    const mouth = [`<path d="M53 63q7 6 14 0" fill="none" ${S}/>`, `<path d="M55 64h10" ${S}/>`, `<path d="M54 62q6 8 12 0z" fill="${INK}" ${S}/>`, `<path d="M55 64q5 -3 10 0" fill="none" ${S}/>`][r(4)];
+    const facial = [
+      `<path d="M52 61q8 -5 16 0q-8 3 -16 0z" fill="${INK}" ${S}/><path d="M58 68l2 7l2 -7z" fill="${INK}"/>`,        // mustache + goatee
+      `<path d="M${60 - rx + 1} 52 Q${60 - rx + 2} ${cy + ry + 4} 60 ${cy + ry + 4} Q${60 + rx - 2} ${cy + ry + 4} ${60 + rx - 1} 52 Q70 66 60 64 Q50 66 ${60 - rx + 1} 52 Z" fill="${INK}" ${S}/>`, // beard
+      `<g fill="${INK}">${Array.from({ length: 10 }, (_, i) => `<circle cx="${50 + (i % 5) * 5}" cy="${67 + (i >> 2) * 2}" r=".9"/>`).join("")}</g>`, // stubble
+      "", "", "",
+    ][fh];
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -18 120 170">
+      <defs>${clips}<filter id="st" x="-12%" y="-12%" width="124%" height="124%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.4" result="d"/>
+        <feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <g filter="url(#st)">
+        <g transform="translate(60 76) scale(1.32) translate(-60 -76)">${back}</g>${cloth}${over}
+        <path d="M53 70v14q7 5 14 0v-14" fill="#fff" ${S}/>
+        <g transform="translate(60 76) scale(1.32) translate(-60 -76)">${ears}${jaw}${front}${eyes}${brows}${specs}${nose}${facial}${mouth}</g>${hands}
+      </g></svg>`;
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace(/\s+/g, " "));
   }
-  const PEOPLE = Array.from({ length: 28 }, (_, i) => figure(i * 7919 + 17));
+  const PEOPLE = Array.from({ length: 36 }, (_, i) => figure(i * 7919 + 17));
 
   /* ---------- setup ---------- */
   const $ = (s) => root.querySelector(s);
@@ -91,8 +125,8 @@
 
   /* ---------- the crowd ---------- */
   const P = [];
-  const fade = (p) => `blur(${Math.max(0, (74 - p.t) * 0.04).toFixed(2)}px) saturate(${(0.35 + 0.55 * p.depth).toFixed(2)}) opacity(${(0.55 + 0.45 * p.depth).toFixed(2)})`;
-  function size(p) { p.w = (120 + (p.t - 31.8) * 2.2) * SC; p.h = p.w * 1.36; p.el.style.width = p.w.toFixed(1) + "px"; p.el.style.height = p.h.toFixed(1) + "px"; }
+  const fade = (p) => `blur(${Math.max(0, (74 - p.t) * 0.04).toFixed(2)}px) contrast(${(0.42 + 0.58 * p.depth).toFixed(2)}) brightness(${(1.3 - 0.3 * p.depth).toFixed(2)}) opacity(${(0.5 + 0.5 * p.depth).toFixed(2)})`;
+  function size(p) { p.w = (122 + (p.t - 31.8) * 2.15) * SC; p.h = p.w * 1.417; p.el.style.width = p.w.toFixed(1) + "px"; p.el.style.height = p.h.toFixed(1) + "px"; }
   function place(p, anywhere) {
     p.t = 31 + rnd() * 54; p.depth = (p.t - 31) / 54;
     p.dir = rnd() < 0.5 ? 1 : -1; p.speed = 108 / (14 + rnd() * 26); p.x = anywhere ? -4 + rnd() * 108 : p.dir > 0 ? -10 : 110;
@@ -108,7 +142,7 @@
     const p = { el, pe: el.firstChild, hp: el.firstChild.firstChild, img: el.querySelector("img") };
     place(p, true); P.push(p);
   }
-  const head = (p) => [p.px, TOP + (BH * p.t) / 100 - p.h / 2 + p.h * 0.21 + p.bob];
+  const head = (p) => [p.px, TOP + (BH * p.t) / 100 - p.h / 2 + p.h * 0.35 + p.bob];
 
   /* ---------- bubbles, compose pill, effects ---------- */
   const S = [0, 1, 2].map(() => {
@@ -140,7 +174,7 @@
     const ok = (p) => {
       if (p.state !== "walk" || p.reached || p.t < 47) return false;
       const f = p.px + ((p.dir * p.speed) / 100) * W * 2.4;
-      return p.px > W * 0.13 && p.px < W * 0.87 && f > W * 0.1 && f < W * 0.9 && Math.abs(p.px - BX) > 110 * SC && act.every((a) => Math.abs(a - p.px) > gap);
+      return p.px > W * 0.13 && p.px < W * 0.87 && f > W * 0.1 && f < W * 0.9 && Math.abs(p.px - BX) > 170 * SC && act.every((a) => Math.abs(a - p.px) > gap);
     };
     let c = P.filter(ok); const pref = c.filter((p) => (p.px - BX) * side > 0); if (pref.length) c = pref;
     if (!c.length) return null; side = -side; return c[(rnd() * c.length) | 0];
@@ -223,7 +257,7 @@
       if (s.st < 7 && a >= 6.7) { s.st = 7; pop(s.box, false); p.state = "walk"; p.el.style.zIndex = p.t | 0; p.img.style.transform = `scaleX(${p.dir})`; p.img.style.filter = `drop-shadow(0 0 8px ${al(0.4)})`; }
       if (a >= 7.1) { s.p = null; continue; }
       if (draw) {
-        const [hx, hy] = head(p); s.hx = hx; s.ty = hy - p.h * 0.17 - 14;
+        const [hx, hy] = head(p); s.hx = hx; s.ty = hy - p.h * 0.21 - 12;
         let lift = 0; for (const o of S) if (o !== s && o.p && o.t0 < s.t0 && Math.abs(o.hx - hx) < 350 && Math.abs(o.ty - s.ty) < 46) lift = -46;
         s.ly += (lift - s.ly) * Math.min(1, dt * 8); s.tip.style.transform = `translate(${hx.toFixed(1)}px,${(s.ty + s.ly).toFixed(1)}px)`;
         const half = s.box.offsetWidth / 2, shift = Math.min(0, W - 8 - (hx + half)) + Math.max(0, 8 - (hx - half));  // keep the bubble on screen
