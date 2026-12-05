@@ -103,7 +103,7 @@ No external dataset is used: none we found was both licensed and made of real cl
 | Dev | 25 | Written and labelled by the team; **rules tuned on it** | 99.6% | 100% | 0 |
 | Synthetic v1 | 40 | Written by `gpt-oss-120b`, AI-assisted labels; used to find and fix errors in v0.9 | 87.5% (80.5% before fixes) | 100% | 0 |
 | Fresh (unseen) | 20 | New requests generated after the fixes, AI-assisted labels | **86.8%** first run (old engine 85.5%) | 100% | 0 |
-| Hinglish A | 15 | AI-written Hinglish requests; used to build the Hinglish word lists | 97.6% (88.0% before) | 100% | 0 |
+| Hinglish A | 15 | AI-written Hinglish requests; used to build the Hinglish word lists | 97.6% (90.3% before) | 100% | 0 |
 | **Hinglish B (held out)** | 15 | AI-written Hinglish requests, never used for tuning | **93.9%** (92.7% before) | 100% | 0 |
 
 On unseen requests the safety guarantees hold. Confirmed precision is the weak spot (65% on the fresh set, target 90%): the engine still confirms some choices the client hasn't made. Details in `CHANGELOG.md`. Scores are live at `/eval`.
