@@ -85,15 +85,17 @@
       "", "", "",
     ][fh];
 
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -18 120 170">
-      <defs>${clips}<filter id="st" x="-12%" y="-12%" width="124%" height="124%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.4" result="d"/>
-        <feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <g filter="url(#st)">
-        <g transform="translate(60 76) scale(1.32) translate(-60 -76)">${back}</g>${cloth}${over}
-        <path d="M53 70v14q7 5 14 0v-14" fill="#fff" ${S}/>
-        <g transform="translate(60 76) scale(1.32) translate(-60 -76)">${ears}${jaw}${front}${eyes}${brows}${specs}${nose}${facial}${mouth}</g>${hands}
-      </g></svg>`;
-    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace(/\s+/g, " "));
+    const HEAD = (inner) => `<g class="hd"><g transform="translate(60 76) scale(1.32) translate(-60 -76)">${inner}</g></g>`;
+    const neck = `<path d="M53 70v14q7 5 14 0v-14" fill="#fff" ${S}/>`;
+    const arm = pose === 0 ? `<g class="arm">${hands}</g>` : hands;
+    // sticker edge: a white silhouette drawn first, moving with the same parts (cheaper than an SVG filter)
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -18 120 170" aria-hidden="true">
+      <defs>${clips}</defs>
+      <g class="out">${HEAD(back)}<path d="${body}"/>${neck}${HEAD(ears + jaw + front)}${arm}</g>
+      ${HEAD(back)}${cloth}${over}${neck}
+      ${HEAD(`${ears}${jaw}${front}<g class="ey">${eyes}</g>${brows}${specs}${nose}${facial}<g class="mo">${mouth}</g>`)}${arm}
+    </svg>`;
+    return svg.replace(/\s+/g, " ");  // inline SVG, so its parts can move
   }
   const PEOPLE = Array.from({ length: 36 }, (_, i) => figure(i * 7919 + 17));
 
@@ -125,21 +127,25 @@
 
   /* ---------- the crowd ---------- */
   const P = [];
-  const fade = (p) => `blur(${Math.max(0, (74 - p.t) * 0.04).toFixed(2)}px) contrast(${(0.42 + 0.58 * p.depth).toFixed(2)}) brightness(${(1.3 - 0.3 * p.depth).toFixed(2)}) opacity(${(0.5 + 0.5 * p.depth).toFixed(2)})`;
+  const fade = (p) => p.depth >= 0.5 ? (p.depth < 0.75 ? `contrast(${(0.42 + 0.58 * p.depth).toFixed(2)}) brightness(${(1.3 - 0.3 * p.depth).toFixed(2)})` : "none") : `blur(${Math.max(0, (74 - p.t) * 0.04).toFixed(2)}px) contrast(${(0.42 + 0.58 * p.depth).toFixed(2)}) brightness(${(1.3 - 0.3 * p.depth).toFixed(2)}) opacity(${(0.5 + 0.5 * p.depth).toFixed(2)})`;
   function size(p) { p.w = (122 + (p.t - 31.8) * 2.15) * SC; p.h = p.w * 1.417; p.el.style.width = p.w.toFixed(1) + "px"; p.el.style.height = p.h.toFixed(1) + "px"; }
   function place(p, anywhere) {
     p.t = 31 + rnd() * 54; p.depth = (p.t - 31) / 54;
     p.dir = rnd() < 0.5 ? 1 : -1; p.speed = 108 / (14 + rnd() * 26); p.x = anywhere ? -4 + rnd() * 108 : p.dir > 0 ? -10 : 110;
     p.v = 1; p.state = "walk"; p.reached = false; p.ph = rnd() * 6.283; p.f = 1.5 + p.speed * 0.22; p.bob = 0; p.px = (p.x / 100) * W;
     p.el.className = "ch-p"; p.el.style.top = p.t.toFixed(2) + "%"; p.el.style.zIndex = p.t | 0; size(p);
-    p.img.src = PEOPLE[(rnd() * PEOPLE.length) | 0]; p.img.style.filter = fade(p); p.img.style.transform = `scaleX(${p.dir})`;
+    p.img.innerHTML = PEOPLE[(rnd() * PEOPLE.length) | 0]; p.img.style.filter = fade(p); p.img.style.transform = `scaleX(${p.dir})`;
+    // each person moves on their own rhythm; people far back stay still (they are small and blurred)
+    p.img.style.setProperty("--d", (2.2 + rnd() * 2).toFixed(2) + "s");
+    p.img.style.setProperty("--dl", (-rnd() * 6).toFixed(2) + "s");
+    p.el.classList.toggle("far", p.depth < 0.5);
   }
   const COUNT = W < 700 ? 22 : 38;
   for (let i = 0; i < COUNT; i++) {
     const el = document.createElement("div");
-    el.innerHTML = '<div class="pe"><div class="hp"><img alt="" draggable="false" decoding="async"><i class="ok"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></div></div>';
+    el.innerHTML = '<div class="pe"><div class="hp"><div class="fig"></div><i class="ok"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></div></div>';
     crowd.appendChild(el);
-    const p = { el, pe: el.firstChild, hp: el.firstChild.firstChild, img: el.querySelector("img") };
+    const p = { el, pe: el.firstChild, hp: el.firstChild.firstChild, img: el.querySelector(".fig") };
     place(p, true); P.push(p);
   }
   const head = (p) => [p.px, TOP + (BH * p.t) / 100 - p.h / 2 + p.h * 0.35 + p.bob];
@@ -248,13 +254,13 @@
     if (draw) g.clearRect(0, 0, W, H);
     for (const s of S) {
       if (!s.p) continue; const a = now - s.t0, p = s.p, d = s.d;
-      if (s.st < 1 && a >= 0.9) { s.st = 1; s.box.className = "tbox"; s.box.innerHTML = `${tag(d.tc, d.tag)}“${d.ask}”`; pop(s.box, true); }
+      if (s.st < 1 && a >= 0.9) { s.st = 1; p.el.classList.add("talk"); s.box.className = "tbox"; s.box.innerHTML = `${tag(d.tc, d.tag)}“${d.ask}”`; pop(s.box, true); }
       if (s.st < 2 && a >= 1.8) { s.st = 2; comp = { d, t0: now, n: -1 }; clab.textContent = d.lab; ctxt.textContent = ""; pop(cbox, true); }
-      if (s.st < 3 && a >= 2.9) { s.st = 3; if (comp && comp.d === d) { pop(cbox, false); comp = null; } bump(1.16); mark("m1"); }
+      if (s.st < 3 && a >= 2.9) { s.st = 3; p.el.classList.remove("talk"); p.el.classList.add("look"); if (comp && comp.d === d) { pop(cbox, false); comp = null; } bump(1.16); mark("m1"); }
       if (s.st < 4 && a >= 3.75) { s.st = 4; p.state = "read"; p.reached = true; p.img.style.filter = `drop-shadow(0 0 14px ${al(0.6)})`; hop(p); }
-      if (s.st < 5 && a >= 4.45) { s.st = 5; flip(s); mark("m2"); }
-      if (s.st < 6 && a >= 6) { s.st = 6; bump(1.1); p.el.classList.add("done"); }
-      if (s.st < 7 && a >= 6.7) { s.st = 7; pop(s.box, false); p.state = "walk"; p.el.style.zIndex = p.t | 0; p.img.style.transform = `scaleX(${p.dir})`; p.img.style.filter = `drop-shadow(0 0 8px ${al(0.4)})`; }
+      if (s.st < 5 && a >= 4.45) { s.st = 5; p.el.classList.remove("look"); p.el.classList.add("nod"); flip(s); mark("m2"); }
+      if (s.st < 6 && a >= 6) { s.st = 6; p.el.classList.remove("nod"); p.el.classList.add("talk"); bump(1.1); p.el.classList.add("done"); }
+      if (s.st < 7 && a >= 6.7) { s.st = 7; p.el.classList.remove("talk"); pop(s.box, false); p.state = "walk"; p.el.style.zIndex = p.t | 0; p.img.style.transform = `scaleX(${p.dir})`; p.img.style.filter = `drop-shadow(0 0 8px ${al(0.4)})`; }
       if (a >= 7.1) { s.p = null; continue; }
       if (draw) {
         const [hx, hy] = head(p); s.hx = hx; s.ty = hy - p.h * 0.21 - 12;

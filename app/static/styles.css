@@ -870,3 +870,23 @@ mark.sg.info, mark.sg.muted { background: var(--accent-soft); color: var(--accen
   .ch-beacon { width: 54px; height: 54px; margin-top: 22px; } .ch-compose { top: 66px; }
 }
 @media (prefers-reduced-motion: reduce) { .ch *, .ch-tip * { animation: none !important; transition: none !important; } }
+
+/* crowd hero: the characters move (head tilt, blinking, phone taps, talking, nodding) */
+.ch-p .fig, .ch-p .fig svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ch-p .out * { fill: #fff !important; stroke: #fff !important; stroke-width: 8px !important; }
+.ch-p .fig { transition: filter .45s, transform .5s cubic-bezier(.3,1.6,.5,1); }
+.ch-p .hd { transform-box: view-box; transform-origin: 60px 84px; animation: ch-tilt var(--d, 3s) ease-in-out var(--dl, 0s) infinite alternate; }
+.ch-p .ey { transform-box: fill-box; transform-origin: center; animation: ch-blink calc(var(--d, 3s) * 1.6) linear var(--dl, 0s) infinite; }
+.ch-p .arm { transform-box: view-box; transform-origin: 24px 146px; animation: ch-tap calc(var(--d, 3s) * .5) ease-in-out var(--dl, 0s) infinite; }
+.ch-p .mo { transform-box: fill-box; transform-origin: center; }
+.ch-p.talk .mo { animation: ch-talk .2s ease-in-out infinite alternate; }
+.ch-p.talk .hd { animation: ch-chat .8s ease-in-out infinite alternate; }
+.ch-p.look .hd { animation: none; transform: rotate(-6deg) translateY(-2px); transition: transform .35s; }
+.ch-p.nod .hd { animation: ch-nod .55s ease-in-out 3; }
+.ch-p.far .hd, .ch-p.far .ey, .ch-p.far .arm { animation: none; }
+@keyframes ch-tilt { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+@keyframes ch-chat { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(4deg) translateY(-2px); } }
+@keyframes ch-nod { 0%, 100% { transform: none; } 45% { transform: translateY(5px) rotate(2deg) scaleY(.97); } }
+@keyframes ch-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+@keyframes ch-tap { 0%, 100% { transform: none; } 30% { transform: rotate(-5deg) translateY(-3px); } 55% { transform: rotate(1deg); } }
+@keyframes ch-talk { from { transform: scaleY(1); } to { transform: scaleY(.25) scaleX(1.12); } }

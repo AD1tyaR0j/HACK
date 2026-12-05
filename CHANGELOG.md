@@ -4,6 +4,7 @@
 
 - New landing hero: a crowd of clients walks past; a vague request pops up over one person, Scopelight types the question, throws it along an arc, and a confirmed answer comes back. Original SVG figures and plain JavaScript (no images from other sites, no new libraries). New colour scheme: sky, lavender and peach glow on light; deep navy, indigo and plum on dark. Pauses off-screen, still frame with reduced motion, one conversation at a time on phones.
 - Characters redrawn in a hand-drawn, black-and-white line-art style: big heads, solid black hair, striped, dotted and hooded tops, glasses, beards, phones, a white sticker edge; people at the back fade to soft grey. All original drawings generated in code.
+- The characters move: heads tilt and eyes blink on each person's own rhythm, phone holders tap and scroll; the chosen person talks while asking, looks up when the question arrives, nods when confirming. People far back stay still. Characters are inline SVG; the sticker edge is a white silhouette instead of an SVG filter, so the extra motion costs little (about 7.3 vs 8.3 frames a second in a software-rendered test browser).
 - Landing no longer loads the 3D hero scene.
 - Fix: "Try it now" and other primary link buttons showed a white background since 1.0.0.
 
