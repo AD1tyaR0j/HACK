@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1: new landing hero
+
+- New landing hero: a crowd of clients walks past; a vague request pops up over one person, Scopelight types the question, throws it along an arc, and a confirmed answer comes back. Original SVG figures and plain JavaScript (no images from other sites, no new libraries). New colour scheme: sky, lavender and peach glow on light; deep navy, indigo and plum on dark. Pauses off-screen, still frame with reduced motion, one conversation at a time on phones.
+- Landing no longer loads the 3D hero scene.
+- Fix: "Try it now" and other primary link buttons showed a white background since 1.0.0.
+
 ## 1.1.0: Round 3 improvements
 
 1. **WhatsApp chat and voice-note import, Hindi and Hinglish** (`/api/chat-import`, "WhatsApp chat" import button). Parses Android and iOS exports (multi-line messages, system lines, media placeholders), picks the client automatically (switchable), reviews only the client's messages, and keeps the latest statement per field ("budget 35,000 rupees" replaces "Rs. 30,000"; "blog nahi chahiye" removes an earlier "shayad blog"). Voice notes inside a `.zip` export are transcribed with Whisper (Groq `whisper-large-v3-turbo`). Each fact is tagged with its message time; message markers appear in the original. New Hinglish rules: hedges (soch raha hoon, agar possible, dekhte hain), "discuss kar lete hain" counts as nothing given, "chat kar lein" is not a chat feature, online order features, "agle hafte" and "4 weeks ke andar" dates, "agar ... comfortable" for undecided tech.
