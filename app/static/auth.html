@@ -13,22 +13,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Kalam:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/static/sketch.css">
   <script src="/static/theme.js"></script>
-  <script type="module" src="/static/scene3d.js"></script>
   <script src="/static/account.js"></script>
 </head>
 <body class="auth-body">
   <main class="auth">
-    <!-- brand side: live 3D scene -->
+    <!-- brand side: hand-drawn clients and notes -->
     <section class="auth-art" aria-hidden="true">
       <div class="aurora"><span></span><span></span><span></span></div>
       <a class="brand auth-brand" href="/">
         <img src="/static/icon.svg" alt="" width="36" height="36" style="border-radius:10px">
         <span class="wordmark">Scope<span>light</span></span>
       </a>
-      <div class="scene-wrap auth-scene">
-        <canvas data-scene></canvas>
-        <div class="scene-ui"><span class="live"><span class="dot"></span>Live</span><span data-scene-caption>A messy client message…</span></div>
+      <div class="auth-doodle">
+        <p class="sticky" style="--r:-3deg">“Need a website <mark class="hl unclear">asap</mark>,<br>budget is <mark class="hl unclear">flexible</mark> 🙏”</p>
+        <div class="auth-crowd"><span class="person" data-doodle="person" data-seed="2"></span><span class="person" data-doodle="person" data-seed="27"></span><span class="person" data-doodle="person" data-seed="16"></span></div>
+        <p class="sticky" style="--r:2.5deg; background: var(--note-g)"><span class="label confirmed">Confirmed</span> “Live by 15 March 2027”</p>
       </div>
       <div class="auth-pitch">
         <h2>Every confirmed fact traces to the client’s own words.</h2>
@@ -177,5 +179,6 @@
     setMode(mode, false);
   })();
   </script>
+  <script src="/static/doodles.js"></script>
 </body>
 </html>

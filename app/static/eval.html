@@ -11,6 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Kalam:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/static/sketch.css">
   <script src="/static/theme.js"></script>
   <style>
     .ev-main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; display: grid; gap: 18px; }
@@ -35,9 +37,9 @@
     .chart .lbl { font-size: 12px; fill: var(--text-2); }
     .chart .axis { font-size: 11px; fill: var(--muted); }
     .chart .grid { stroke: var(--border); stroke-width: 1; }
-    .chart .bar { fill: var(--accent); }
+    .chart .bar { fill: url(#hatch); stroke: var(--ink, #1c1b1f); stroke-width: 1.6; }
     .chart .hit { fill: transparent; cursor: default; }
-    .chart .row:hover .bar, .chart .row:focus .bar { fill: var(--accent-2); }
+    .chart .row:hover .bar, .chart .row:focus .bar { fill: var(--hl-y, #ffe066); }
     .chart .target { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
     .chart .tlabel { font-size: 11px; fill: var(--text-2); font-weight: 600; }
     .tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: .8rem; padding: 6px 9px; border-radius: 7px;
@@ -139,7 +141,7 @@
     // ---- horizontal bar chart: one series, one hue, thin bars, 4px rounded data end, recessive grid
     const rows = d.per_slot, W = 560, labelW = 170, right = 16, rowH = 26, barH = 12, top = 22;
     const H = top + rows.length * rowH + 8, x = (v) => labelW + v * (W - labelW - right);
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Accuracy by field, bar chart">`;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Accuracy by field, bar chart"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--hl-b, #a5d8ff)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--accent)" stroke-width="2.4"/></pattern></defs>`;
     for (const g of [0, .25, .5, .75, 1]) {
       svg += `<line class="grid" x1="${x(g)}" x2="${x(g)}" y1="${top - 6}" y2="${H - 6}"/><text class="axis" x="${x(g)}" y="${top - 10}" text-anchor="middle">${g * 100}%</text>`;
     }
@@ -184,5 +186,6 @@
   }
   boot();
   </script>
+  <script src="/static/doodles.js"></script>
 </body>
 </html>
