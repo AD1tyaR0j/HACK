@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import difflib
 import re
+from functools import lru_cache
 
 from . import compose, llm, rules
 from .lexicon import SLOT_BY_KEY
@@ -60,7 +61,15 @@ def _finish(text: str, items: list[Item], vague, warnings: list[str], mode: str)
 
 
 def review(text: str, use_llm: bool = False, client: llm.Completer | None = None) -> Review:
+    if not use_llm:
+        return _rules_review(text).model_copy(deep=True)  # callers may mutate; hand out a copy
     items, vague, warnings, mode = _extract(text, use_llm, client)
+    return _finish(text, items, vague, warnings, mode)
+
+
+@lru_cache(maxsize=256)
+def _rules_review(text: str) -> Review:
+    items, vague, warnings, mode = _extract(text, False, None)
     return _finish(text, items, vague, warnings, mode)
 
 

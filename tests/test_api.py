@@ -79,3 +79,24 @@ def test_auth_pages_served():
         r = client.get(path)
         assert r.status_code == 200 and 'id="form"' in r.text and "this browser" in r.text
     assert client.get("/static/account.js").status_code == 200
+
+
+def test_estimate_endpoint_and_validation():
+    r = client.post("/api/estimate", json={"text": "Need a website with 5 pages and a contact form", "rate": 20, "currency": "USD"})
+    assert r.status_code == 200 and r.json()["cost_high"] >= r.json()["cost_low"] > 0
+    assert client.post("/api/estimate", json={"text": "website", "rate": 0}).status_code == 422
+    assert client.post("/api/estimate", json={"text": "website", "currency": "XYZ"}).status_code == 422
+
+
+def test_scope_endpoint():
+    r = client.post("/api/scope-check", json={"agreed": "A website with a contact form.", "message": "Can you also add a blog?"})
+    assert r.status_code == 200 and r.json()["verdict"] == "change_request"
+    assert client.post("/api/scope-check", json={"agreed": "x", "message": "  "}).status_code == 422
+
+
+def test_answer_page_and_gzip_and_caching():
+    assert client.get("/answer").status_code == 200
+    r = client.get("/static/app.js", headers={"Accept-Encoding": "gzip"})
+    assert r.headers.get("content-encoding") == "gzip"
+    assert "immutable" in client.get("/static/vendor/three.module.min.js").headers["cache-control"]
+    assert client.get("/api/health").headers["cache-control"] == "no-store"

@@ -153,3 +153,83 @@ class AgentRequest(BaseModel):
     @classmethod
     def _v(cls, v: str) -> str:
         return _check_text(v)
+
+
+# ---- estimate ------------------------------------------------------------------
+class EstimateLine(BaseModel):
+    label: str
+    kind: Literal["base", "page", "feature", "platform", "revisions", "risk"]
+    low_h: float
+    high_h: float
+    basis: str = ""
+    quote: Optional[str] = None
+    assumption: bool = False
+
+
+class EstimateResponse(BaseModel):
+    lines: list[EstimateLine]
+    low_h: float
+    high_h: float
+    rate: float
+    currency: str
+    cost_low: float
+    cost_high: float
+    spread_pct: int
+    confidence: Literal["high", "medium", "low"]
+    budget: Optional[dict] = None
+    timeline: dict
+    assumptions: list[str]
+    quote_markdown: str
+    review: Review
+
+
+CURRENCY_CODES = Literal["INR", "USD", "EUR", "GBP"]
+
+
+class EstimateRequest(BaseModel):
+    text: str = Field(..., max_length=MAX_CHARS)
+    rate: float = Field(800, gt=0, le=1_000_000)
+    currency: CURRENCY_CODES = "INR"
+    hours_per_week: float = Field(30, gt=0, le=100)
+    use_llm: bool = False
+
+    @field_validator("text")
+    @classmethod
+    def _v(cls, v: str) -> str:
+        return _check_text(v)
+
+
+# ---- scope guard ---------------------------------------------------------------
+class ScopeChange(BaseModel):
+    kind: Literal["new", "changed", "removed", "confirm", "possible", "info", "in_scope"]
+    slot: str
+    label: str
+    value: str
+    before: Optional[str] = None
+    quote: Optional[str] = None
+    start: Optional[int] = None
+    end: Optional[int] = None
+    note: str = ""
+    low_h: float = 0
+    high_h: float = 0
+
+
+class ScopeResponse(BaseModel):
+    verdict: Literal["in_scope", "change_request"]
+    summary: str
+    changes: list[ScopeChange]
+    extra_low_h: float
+    extra_high_h: float
+    message: str
+
+
+class ScopeRequest(BaseModel):
+    agreed: str = Field(..., max_length=MAX_CHARS * 2)
+    message: str = Field(..., max_length=MAX_CHARS)
+
+    @field_validator("agreed", "message")
+    @classmethod
+    def _v(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("text must not be empty")
+        return v

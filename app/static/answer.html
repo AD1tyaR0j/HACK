@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project questions · Scopelight</title>
+  <meta name="description" content="Answer a few quick questions about your project.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/icon-32.png" sizes="32x32" type="image/png">
+  <meta name="theme-color" content="#0b63ce">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/theme.js"></script>
+</head>
+<body class="answer-body">
+  <main class="af-wrap">
+    <header class="af-head">
+      <a class="brand" href="/" aria-label="Scopelight home"><img src="/static/icon.svg" alt="" width="30" height="30"><span>Scopelight</span></a>
+      <span class="badge">Private · nothing is stored</span>
+    </header>
+
+    <section id="af-bad" class="card af-card" hidden>
+      <h1>This link doesn't work</h1>
+      <p class="muted">It may have been cut off when it was copied. Ask the sender for the link again.</p>
+    </section>
+
+    <form id="af" class="card af-card" novalidate hidden>
+      <h1>A few quick questions about your project</h1>
+      <p class="muted">Your answers help your freelancer give you an accurate quote and timeline. It takes about 2 minutes. Not sure about something? Tick “Not sure yet”, that's useful too.</p>
+      <div class="af-prog" aria-hidden="true"><span id="af-bar"></span></div>
+      <p class="small muted" id="af-count" aria-live="polite"></p>
+      <label class="af-name">Your name <span class="muted small">(optional)</span>
+        <input id="af-who" type="text" maxlength="60" autocomplete="name"></label>
+      <ol id="af-qs" class="af-qs"></ol>
+      <p id="af-err" class="af-err" role="alert" hidden></p>
+      <button type="submit" class="primary btn-lg af-submit">Done: prepare my answers</button>
+    </form>
+
+    <section id="af-done" class="card af-card" hidden>
+      <div class="af-tick" aria-hidden="true">✓</div>
+      <h1>Thanks! Now send your answers back</h1>
+      <p class="muted">Pick one. The link opens straight in your freelancer's workspace and fills in your answers.</p>
+      <div class="af-send">
+        <a id="s-wa" class="btn btn-primary" target="_blank" rel="noopener">Send on WhatsApp</a>
+        <a id="s-mail" class="btn">Send by email</a>
+        <button type="button" id="s-copy">Copy link</button>
+      </div>
+      <details><summary class="small muted">See your answers as text</summary><pre id="af-text" class="preview"></pre></details>
+      <button type="button" class="chip" id="af-edit">← Change my answers</button>
+    </section>
+    <p class="small muted af-foot">Made with Scopelight by Team Quintet. Your answers stay in this link; our server never sees them.</p>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800); }
+function b64e(o) { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ""; b.forEach((x) => { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function b64d(c) { const s = atob(c.replace(/-/g, "+").replace(/_/g, "/")); return JSON.parse(new TextDecoder().decode(Uint8Array.from(s, (x) => x.charCodeAt(0)))); }
+
+const CHIPS = {
+  pages: ["Home", "About", "Services", "Gallery", "Contact", "Blog", "FAQ", "Pricing", "Shop", "Team"],
+  features: ["Contact form", "Online booking", "Online payments", "User login", "Blog", "Google Maps", "WhatsApp chat", "Newsletter", "Photo gallery", "Reviews"],
+  platform: ["WordPress", "Shopify", "Wix", "Custom code", "Not sure, please recommend"],
+  project_type: ["Website", "Online store", "Web app", "Mobile app", "Landing page"],
+};
+const RADIO = {
+  content: ["I will provide all text and photos", "I need help writing the text", "I have some, need help with the rest"],
+  hosting: ["I already have a domain and hosting", "I have a domain only", "I need both domain and hosting"],
+};
+const SINGLE = new Set(["platform", "project_type"]);
+const HINT = {
+  design: "Links to websites you like, colours, or your logo",
+  approval: "Name and role, e.g. Priya, owner",
+  other: "Your answer",
+};
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const CUR = { INR: "Rs. ", USD: "$", EUR: "€", GBP: "£" };
+
+let data;
+try {
+  const m = location.hash.match(/^#f=([\w-]+)$/);
+  data = m && b64d(m[1]);
+  if (!data || !Array.isArray(data.q) || !data.q.length || data.q.length > 20) throw 0;
+} catch { $("#af-bad").hidden = false; data = null; }
+
+function control(q, i) {
+  const id = `q${i}`;
+  const chips = (opts, single) => `<div class="af-chips" role="group" aria-label="Choose">${opts.map((o) =>
+    `<label class="af-chip"><input type="${single ? "radio" : "checkbox"}" name="${id}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join("")}</div>`;
+  switch (q.s) {
+    case "deadline": {
+      const t = new Date(); const min = t.toISOString().slice(0, 10);
+      return `<input type="date" id="${id}" min="${min}" aria-label="Launch date">`;
+    }
+    case "budget":
+      return `<div class="af-money"><select id="${id}-c" aria-label="Currency">${Object.keys(CUR).map((c) => `<option>${c}</option>`).join("")}</select>
+        <input type="number" id="${id}" min="1" step="1" inputmode="numeric" placeholder="Amount" aria-label="Budget amount"></div>`;
+    case "revisions":
+      return `<select id="${id}" aria-label="Revision rounds"><option value="">Choose…</option>${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n} round${n > 1 ? "s" : ""}</option>`).join("")}</select>`;
+    case "features":
+      if (q.f) return `<div class="af-chips" role="group" aria-label="Choose">${[["now", `Yes, at launch`], ["later", "Later, not at launch"], ["no", "Not needed"]].map(([v, l]) =>
+        `<label class="af-chip"><input type="radio" name="${id}-f" value="${v}"><span>${l}</span></label>`).join("")}</div>
+        <p class="small muted">Anything else you need?</p>` + chips(CHIPS.features.filter((c) => !c.toLowerCase().includes(q.f.split(" ").pop())), false) +
+        `<input type="text" id="${id}-o" maxlength="200" placeholder="Other features, separated with commas" aria-label="Other">`;
+      // falls through
+    case "pages": case "platform": case "project_type":
+      return chips(CHIPS[q.s], SINGLE.has(q.s)) + (SINGLE.has(q.s) ? "" : `<input type="text" id="${id}-o" maxlength="200" placeholder="Anything else? Separate with commas" aria-label="Other">`);
+    case "content": case "hosting":
+      return chips(RADIO[q.s], true) + (q.s === "hosting" ? `<input type="text" id="${id}-o" maxlength="100" placeholder="Domain name, if you have one" aria-label="Domain">` : "");
+    default:
+      return `<textarea id="${id}" rows="2" maxlength="600" placeholder="${esc(HINT[q.s] || HINT.other)}"></textarea>`;
+  }
+}
+
+function render() {
+  $("#af").hidden = false;
+  $("#af-qs").innerHTML = data.q.map((q, i) => `
+    <li class="af-q" data-i="${i}">
+      <p class="af-qt">${esc(q.t)}</p>
+      <div class="af-ctl">${control(q, i)}</div>
+      <label class="af-unsure"><input type="checkbox" data-unsure="${i}"> Not sure yet</label>
+    </li>`).join("");
+  $("#af").addEventListener("input", progress);
+  $("#af").addEventListener("change", (e) => {
+    const u = e.target.dataset.unsure;
+    if (u !== undefined) $(`.af-q[data-i="${u}"] .af-ctl`).classList.toggle("off", e.target.checked);
+    progress();
+  });
+  progress();
+}
+
+function fmtDate(v) { const [y, m, d] = v.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; }
+function joinList(a) { return a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`; }
+
+// Phrase each answer the way a client would write it, so the review engine reads it as confirmed.
+function answer(q, i) {
+  if ($(`[data-unsure="${i}"]`).checked) return { text: "Not sure yet" };
+  const id = `q${i}`;
+  const picked = [...document.querySelectorAll(`[name="${id}"]:checked`)].map((x) => x.value);
+  const other = ($(`#${id}-o`)?.value || "").split(",").map((x) => x.trim()).filter(Boolean);
+  switch (q.s) {
+    case "deadline": {
+      const v = $(`#${id}`).value;
+      if (!v) return null;
+      if (v < new Date().toISOString().slice(0, 10)) return { err: "Pick a date in the future" };
+      return { text: `Launch by ${fmtDate(v)}` };
+    }
+    case "budget": {
+      const v = Number($(`#${id}`).value);
+      if (!$(`#${id}`).value) return null;
+      if (!(v > 0)) return { err: "Enter an amount above 0" };
+      return { text: `Budget is ${CUR[$(`#${id}-c`).value]}${v.toLocaleString("en-IN")}` };
+    }
+    case "revisions": { const v = $(`#${id}`).value; return v ? { text: `${v} round${v > 1 ? "s" : ""} of revisions` } : null; }
+    case "pages": { const a = [...picked, ...other]; return a.length ? { text: `Pages: ${a.join(", ")}` } : null; }
+    case "features": {
+      const a = [...picked, ...other];
+      const f = q.f && document.querySelector(`[name="${id}-f"]:checked`)?.value;
+      const parts = [];
+      if (f === "now") parts.push(`Yes, we need ${q.f} at launch`);
+      if (f === "later") parts.push(`No ${q.f} at launch, it can come in a later phase`);
+      if (f === "no") parts.push(`No ${q.f}, not needed`);
+      if (a.length) parts.push(`We also need ${joinList(a).toLowerCase()}`);
+      return parts.length ? { text: parts.join(". ") } : null;
+    }
+    case "platform":
+      if (!picked.length) return null;
+      return { text: picked[0].startsWith("Not sure") ? "Not sure which platform, please recommend one" : `Use ${picked[0]}` };
+    case "project_type": return picked.length ? { text: `We need ${/^[aeiou]/i.test(picked[0]) ? "an" : "a"} ${picked[0].toLowerCase()}` } : null;
+    case "content": return picked.length ? { text: picked[0] } : null;
+    case "hosting": {
+      if (!picked.length && !other.length) return null;
+      return { text: [picked[0], other[0] && `Domain: ${other[0]}`].filter(Boolean).join(". ") };
+    }
+    case "approval": { const v = $(`#${id}`).value.trim(); return v ? { text: `Final approval by ${v}` } : null; }
+    default: { const v = $(`#${id}`).value.trim(); return v ? { text: v } : null; }
+  }
+}
+
+function progress() {
+  const done = data.q.filter((q, i) => { const a = answer(q, i); return a && a.text; }).length;
+  $("#af-bar").style.width = `${(done / data.q.length) * 100}%`;
+  $("#af-count").textContent = `${done} of ${data.q.length} answered`;
+}
+
+let returnUrl = "";
+$("#af").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const lines = [], errs = [];
+  document.querySelectorAll(".af-q").forEach((li) => li.classList.remove("bad"));
+  data.q.forEach((q, i) => {
+    const a = answer(q, i);
+    if (a?.err) { errs.push(`Question ${i + 1}: ${a.err}`); $(`.af-q[data-i="${i}"]`).classList.add("bad"); }
+    else if (a?.text) lines.push(`${q.n || i + 1}. ${a.text}`);
+  });
+  if (errs.length) { $("#af-err").hidden = false; $("#af-err").textContent = errs.join(". "); return; }
+  if (!lines.length) { $("#af-err").hidden = false; $("#af-err").textContent = "Answer at least one question, or tick “Not sure yet”."; return; }
+  $("#af-err").hidden = true;
+  const name = $("#af-who").value.trim().slice(0, 60);
+  const reply = lines.join("\n");
+  returnUrl = `${location.origin}/app#a=${b64e({ id: data.id, reply, name })}`;
+  const msg = `Here are my answers${name ? ` (${name})` : ""}: ${returnUrl}`;
+  $("#s-wa").href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  $("#s-mail").href = `mailto:?subject=${encodeURIComponent("My answers about the project")}&body=${encodeURIComponent(`${msg}\n\n${reply}`)}`;
+  $("#af-text").textContent = reply;
+  $("#af").hidden = true; $("#af-done").hidden = false;
+  window.scrollTo({ top: 0 });
+});
+$("#s-copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(returnUrl); toast("Link copied"); }
+  catch { prompt("Copy this link", returnUrl); }
+});
+$("#af-edit").addEventListener("click", () => { $("#af-done").hidden = true; $("#af").hidden = false; });
+if (data) render();
+</script>
+</body>
+</html>

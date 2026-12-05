@@ -10,18 +10,20 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .engine import agent, llm, pipeline
+from .engine import agent, estimate, llm, pipeline, scope
 from .engine.evaluate import DATASETS, available, run_eval
-from .engine.models import (AgentRequest, AgentResponse, Review, ReviewRequest, UpdateRequest,
-                            UpdateResponse)
+from .engine.models import (AgentRequest, AgentResponse, EstimateRequest, EstimateResponse, Review, ReviewRequest,
+                            ScopeRequest, ScopeResponse, UpdateRequest, UpdateResponse)
 
 STATIC = Path(__file__).parent / "static"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
-app = FastAPI(title="Scopelight", version="0.9.0", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Scopelight", version="1.0.0", docs_url="/api/docs", redoc_url=None)
+app.add_middleware(GZipMiddleware, minimum_size=800)  # HTML, JS, CSS and JSON compress 3-5x
 
 _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 if _origins:
@@ -66,7 +68,14 @@ async def security_headers(request, call_next):
     resp = await call_next(request)
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
-    resp.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith("/api") else "no-cache")
+    path = request.url.path
+    if path.startswith("/api"):
+        cache = "no-store"
+    elif path.startswith("/static/vendor/") or path.endswith((".png", ".svg")):
+        cache = "public, max-age=2592000, immutable"  # pinned library and icons: cache for 30 days
+    else:
+        cache = "no-cache"  # revalidate with ETag, so new deploys show up at once
+    resp.headers.setdefault("Cache-Control", cache)
     return resp
 
 
@@ -93,6 +102,22 @@ def update(req: UpdateRequest) -> UpdateResponse:
 @app.post("/api/agent", response_model=AgentResponse)
 def run_agent(req: AgentRequest) -> AgentResponse:
     return agent.run(req.text, goal=req.goal, reply=req.reply, questions=req.questions, use_llm=req.use_llm)
+
+
+@app.post("/api/estimate", response_model=EstimateResponse)
+def make_estimate(req: EstimateRequest) -> EstimateResponse:
+    r = pipeline.review(req.text, use_llm=req.use_llm)
+    return estimate.estimate(r, req.rate, req.currency, req.hours_per_week)
+
+
+@app.post("/api/scope-check", response_model=ScopeResponse)
+def scope_check(req: ScopeRequest) -> ScopeResponse:
+    return scope.check(req.agreed, req.message)
+
+
+@app.get("/answer", include_in_schema=False)
+def answer_page() -> FileResponse:
+    return FileResponse(STATIC / "answer.html")  # the questions travel in the URL fragment, never to the server
 
 
 @lru_cache(maxsize=4)

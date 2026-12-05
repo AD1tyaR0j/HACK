@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0: Round 3 improvements
+
+1. **Estimate & quote builder** (`/api/estimate`, Estimate tab). Hours and price range from the brief: base by project type, per page, grouped features (Razorpay and "online payments" count once), revisions and platform savings. Unsure features count only in the high end; every unclear or missing field adds a named uncertainty buffer. Confidence level, budget check (fits, tight, below; currency mismatch detected), deadline check in weeks, and a quote draft listing the assumptions.
+2. **Scope guard** (`/api/scope-check`, Scope guard tab). Compares a new client message with the agreed brief: new features and pages, features that were agreed as out of scope, a "maybe" that became a yes, removed items, technology switches, deadline moved earlier (in days), budget cuts, and creep phrases the lexicon can't name. Each flag quotes the message, is highlighted in place, has an hours range and feeds a change-request draft.
+3. **Client answer form** (`/answer`). One click turns the questions into a link with smart inputs (date picker with no past dates, budget with currency, page and feature chips, yes / later / not needed for an unsure feature, "Not sure yet"). Answers are phrased so the engine confirms them; the client sends back a link that re-opens the review and applies the answers. Nothing reaches the server.
+- **Speed:** gzip (about 822 KB → 208 KB for the main files), 30-day immutable cache for the 3D library and icons, memoised rules reviews (35 ms → 1.3 ms on repeat).
+- 15 new tests (87 in total); a browser test covers the full form round trip.
+
 ## 0.9.0: accuracy fixes, re-tested on fresh unseen data
 
 - Fixed the four error causes found on the synthetic set:
