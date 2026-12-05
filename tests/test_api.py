@@ -98,5 +98,5 @@ def test_answer_page_and_gzip_and_caching():
     assert client.get("/answer").status_code == 200
     r = client.get("/static/app.js", headers={"Accept-Encoding": "gzip"})
     assert r.headers.get("content-encoding") == "gzip"
-    assert "immutable" in client.get("/static/vendor/three.module.min.js").headers["cache-control"]
+    assert "max-age=86400" in client.get("/static/icon-512.png").headers["cache-control"]
     assert client.get("/api/health").headers["cache-control"] == "no-store"

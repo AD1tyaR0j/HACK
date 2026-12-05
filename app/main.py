@@ -27,7 +27,7 @@ from .engine.models import (AgentRequest, AgentResponse, ChatRequest, ChatRespon
 STATIC = Path(__file__).parent / "static"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
-app = FastAPI(title="Scopelight", version="1.3.0", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Scopelight", version="1.3.1", docs_url="/api/docs", redoc_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=800)  # HTML, JS, CSS and JSON compress 3-5x
 
 _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
@@ -77,8 +77,8 @@ async def security_headers(request, call_next):
     path = request.url.path
     if path.startswith("/api"):
         cache = "no-store"
-    elif path.startswith("/static/vendor/") or path.endswith((".png", ".svg")):
-        cache = "public, max-age=2592000, immutable"  # pinned library and icons: cache for 30 days
+    elif path.endswith((".png", ".svg", ".woff2")):
+        cache = "public, max-age=86400"  # icons and images: a day, so a new logo shows up soon
     else:
         cache = "no-cache"  # revalidate with ETag, so new deploys show up at once
     resp.headers.setdefault("Cache-Control", cache)

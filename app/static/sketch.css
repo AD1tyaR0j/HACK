@@ -305,3 +305,16 @@ html, body { overflow-x: clip; }
   background: linear-gradient(100deg, transparent 1%, var(--hl) 4%, var(--hl) 96%, transparent 99%) !important; transform: rotate(-1.5deg); font-family: var(--font); }
 .ch .tg.confirmed { --hl: var(--hl-g); } .ch .tg.missing { --hl: var(--hl-p); } .ch .tg.excluded { --hl: #dee2e6; }
 .ch-p .ok { border: 1.6px solid var(--ink); }
+
+/* ===================== logo: sticky note + magnifier ===================== */
+.logo-svg { width: 36px !important; height: 36px !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible; }
+.logo-svg .sl-hl { stroke-dasharray: 40; stroke-dashoffset: 40; animation: sl-draw .6s ease-out forwards; }
+.logo-svg .sl-hl.h2 { animation-delay: .18s; } .logo-svg .sl-hl.h3 { stroke-dasharray: 3.2 3.4; stroke-dashoffset: 0; opacity: 0; animation: sl-fade .4s .36s forwards; }
+.logo-svg .sl-lens { transform-box: view-box; transform-origin: 42px 42px; }
+.brand:hover .logo-svg .sl-lens { animation: sl-peek .7s ease-in-out; }
+.logo-svg .sl-ray { animation: sl-blink 3.2s ease-in-out infinite; }
+@keyframes sl-draw { to { stroke-dashoffset: 0; } }
+@keyframes sl-fade { to { opacity: 1; } }
+@keyframes sl-peek { 30% { transform: translate(-6px, -4px) rotate(-8deg); } 65% { transform: translate(-2px, -10px) rotate(4deg); } }
+@keyframes sl-blink { 0%, 70%, 100% { opacity: 1; } 80% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .logo-svg * { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; } }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1: new logo, README
+
+- New hand-drawn logo: a yellow sticky note (the client's request) with green, yellow and dashed-pink highlighter strokes (Confirmed, Unclear, Missing) under a magnifying glass with a green check, two small "light" rays, and a white sticker edge so it reads on dark backgrounds. Used for the favicon, app icons and the navigation; the strokes draw in on load and the lens peeks on hover (off with reduced motion).
+- README rewritten around the full flow (bring in → review → ask → quote → agree → guard), with the logo and new screenshots.
+- Removed the unused 3D files (three.js, scene and models). Icons now cache for a day instead of 30, so logo changes reach returning visitors.
+
 ## 1.3.0: hand-drawn notebook redesign
 
 - The landing hero now matches too: dotted paper (chalkboard in dark mode) instead of the glowing gradient, a handwritten headline with highlighter strokes, ink-outlined bubbles, buttons and logo tile. The crowd and animation are unchanged.

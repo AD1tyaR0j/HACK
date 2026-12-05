@@ -3,8 +3,8 @@
   "short_name": "Scopelight",
   "start_url": "/app",
   "display": "standalone",
-  "background_color": "#f4f7fb",
-  "theme_color": "#0b63ce",
+  "background_color": "#fbf8f1",
+  "theme_color": "#fbf8f1",
   "description": "Turn a messy client request into a brief that separates what was said from what still needs an answer.",
   "icons": [
     {
