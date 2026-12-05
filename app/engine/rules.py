@@ -224,8 +224,10 @@ def _pages(b: _Builder, c: Clause) -> None:
 
 
 def _features(b: _Builder, c: Clause) -> None:
+    talk = [(c.start + m.start(), c.start + m.end()) for m in L.NOT_A_FEATURE.finditer(c.text)]
     for a, e, _ in _spans(L.FEATURES, c):
-        b.add("features", c, a, e)
+        if not _overlaps(a, e, talk):
+            b.add("features", c, a, e)
 
 
 def _approval(b: _Builder, c: Clause) -> None:
@@ -243,7 +245,7 @@ def _deadline(b: _Builder, c: Clause) -> None:
     if not taken:
         has_vague_time = any(g.slot == "deadline" and g.pattern.search(c.text) for g in L.VAGUE)
         m = L.TIMING_WORDS.search(c.text)
-        if m and not has_vague_time and not L.ASKS_FREELANCER.search(c.text):
+        if m and not has_vague_time and not L.ASKS_FREELANCER.search(c.text) and not L.DISCUSS.search(c.text):
             b.add("deadline", c, c.start + m.start(), c.start + m.end(),
                   status=Status.unclear, reason="Timing mentioned without a calendar date")
 
@@ -270,7 +272,7 @@ def _budget(b: _Builder, c: Clause) -> None:
         if m and re.search(r"\d{3,}|\dk\b|lakh|thousand", m.group(0), re.I):
             b.add("budget", c, c.start + m.start(), c.start + m.end())
             return
-        if not any(g.slot == "budget" and g.pattern.search(c.text) for g in L.VAGUE):
+        if not any(g.slot == "budget" and g.pattern.search(c.text) for g in L.VAGUE) and not L.DISCUSS.search(c.text):
             b.add("budget", c, c.start + bw.start(), c.start + bw.end(), status=Status.unclear,
                   reason="Budget mentioned without an amount")
 

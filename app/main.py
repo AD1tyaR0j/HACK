@@ -14,15 +14,19 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .engine import agent, estimate, llm, pipeline, scope
+import base64
+import binascii
+
+from .engine import agent, chat, document, estimate, llm, pipeline, proposal, scope
 from .engine.evaluate import DATASETS, available, run_eval
-from .engine.models import (AgentRequest, AgentResponse, EstimateRequest, EstimateResponse, Review, ReviewRequest,
-                            ScopeRequest, ScopeResponse, UpdateRequest, UpdateResponse)
+from .engine.models import (AgentRequest, AgentResponse, ChatRequest, ChatResponse, DocumentRequest, DocumentResponse,
+                            EstimateRequest, EstimateResponse, Proposal, ProposalRequest, Review, ReviewRequest,
+                            ScopeRequest, ScopeResponse, SealRequest, UpdateRequest, UpdateResponse, VerifyRequest)
 
 STATIC = Path(__file__).parent / "static"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
-app = FastAPI(title="Scopelight", version="1.0.0", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Scopelight", version="1.1.0", docs_url="/api/docs", redoc_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=800)  # HTML, JS, CSS and JSON compress 3-5x
 
 _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
@@ -86,6 +90,8 @@ def health() -> dict:
     if client is not None:  # provider and model only, never the key
         s = llm.settings()
         info["llm"] = {"provider": s["provider"], "model": s["model"]}
+    info["voice_notes"] = llm.transcriber() is not None
+    info["image_ocr"] = llm.ocr_available()
     return info
 
 
@@ -113,6 +119,60 @@ def make_estimate(req: EstimateRequest) -> EstimateResponse:
 @app.post("/api/scope-check", response_model=ScopeResponse)
 def scope_check(req: ScopeRequest) -> ScopeResponse:
     return scope.check(req.agreed, req.message)
+
+
+def _b64(data: str) -> bytes:
+    try:
+        return base64.b64decode(data.split(",", 1)[-1], validate=True)
+    except (binascii.Error, ValueError) as e:
+        raise HTTPException(422, "The file could not be decoded") from e
+
+
+@app.post("/api/chat-import", response_model=ChatResponse)
+def chat_import(req: ChatRequest) -> ChatResponse:
+    """WhatsApp chat (.txt, or .zip exported 'with media' so voice notes can be transcribed)."""
+    try:
+        if req.data_b64:
+            text, audio = chat.from_upload(req.filename, _b64(req.data_b64))
+        elif req.text:
+            text, audio = req.text, {}
+        else:
+            raise ValueError("Upload a chat file or paste the chat")
+        return chat.review_chat(text, client=req.client, audio=audio, use_llm=req.use_llm)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@app.post("/api/document", response_model=DocumentResponse)
+def document_intake(req: DocumentRequest) -> DocumentResponse:
+    try:
+        return document.review_document(req.filename, _b64(req.data_b64), use_llm=req.use_llm)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@app.post("/api/proposal", response_model=Proposal)
+def make_proposal(req: ProposalRequest) -> Proposal:
+    from datetime import date
+    r = pipeline.review(req.text)
+    start = date.fromisoformat(req.start) if req.start else None
+    return proposal.build(r, req.rate, req.currency, req.hours_per_week, start=start, price=req.price,
+                          freelancer=req.freelancer, client=req.client)
+
+
+@app.post("/api/proposal/seal")
+def seal_proposal(req: SealRequest) -> dict:
+    return proposal.seal(req.proposal, req.signer)  # nothing is stored: the seal travels with the proposal
+
+
+@app.post("/api/proposal/verify")
+def verify_proposal(req: VerifyRequest) -> dict:
+    return proposal.verify(req.proposal, req.signer, req.signed_at, req.seal)
+
+
+@app.get("/proposal", include_in_schema=False)
+def proposal_page() -> FileResponse:
+    return FileResponse(STATIC / "proposal.html")
 
 
 @app.get("/answer", include_in_schema=False)

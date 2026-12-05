@@ -741,3 +741,37 @@ a.btn.btn-primary { color: var(--accent-text); }
 .af-send { display: flex; flex-wrap: wrap; gap: 10px; }
 .af-foot { text-align: center; margin-top: 18px; }
 @media (max-width: 560px) { .link-row { flex-direction: column; } .sg-list li { flex-direction: column; gap: 6px; } .est-form input { width: 100%; } .est-form label { flex: 1 1 140px; } }
+
+/* ===================== Round 3: import, provenance, proposal ===================== */
+.import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 10px; }
+.imp-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px dashed var(--border-2);
+  background: var(--surface-2); cursor: pointer; font-size: .86rem; font-weight: 600; }
+.imp-btn:hover { border-color: var(--accent); color: var(--accent); }
+.imp-btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.composer.dropping { outline: 3px dashed var(--accent); outline-offset: 4px; }
+.source-card { margin-bottom: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); display: grid; gap: 8px; }
+.src-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.src-top > div { flex: 1; min-width: 160px; }
+.src-ic { font-size: 1.4rem; }
+.src-who select { font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text); margin-left: 4px; }
+.src-sup ul { margin: 6px 0 0; padding-left: 16px; display: grid; gap: 4px; }
+.src-sup summary { cursor: pointer; }
+.src-pages { display: flex; flex-wrap: wrap; gap: 6px; }
+.src-pages b { color: var(--accent); }
+.src-mark { display: block; width: fit-content; margin: 10px 0 4px; padding: 2px 8px; border-radius: 6px; font: 600 .72rem/1.6 var(--font);
+  background: var(--accent-soft); color: var(--accent); user-select: none; }
+.src-mark:first-child { margin-top: 0; }
+.src-mark.flash { animation: srcflash 1s; }
+@keyframes srcflash { 30% { background: var(--flash); } }
+.label.prov { background: var(--bg-2); color: var(--text-2); text-transform: none; letter-spacing: 0; margin-left: auto; }
+.pp { margin-top: 12px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); display: grid; gap: 6px; }
+.pp h3 { font-size: 1.15rem; } .pp h4 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-top: 12px; }
+.pp-head { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.pp-price { font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; }
+.pp-deliv, .pp-ms, .pp-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.pp-deliv li { display: grid; gap: 2px; padding: 8px 10px; border-left: 3px solid var(--ok-line); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.pp-ms li { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; counter-increment: ms; }
+.pp-ms-top { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.pp-ms-top b { flex: 1; } .pp-amt { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.pp-list li { padding-left: 14px; position: relative; font-size: .9rem; } .pp-list li::before { content: "•"; position: absolute; left: 0; color: var(--muted); }
+.pp-warn { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-fg); font-size: .9rem; margin-top: 10px; }

@@ -62,6 +62,16 @@
           <button type="button" class="chip chip-demo" id="demo-btn">▶ Guided demo</button>
         </div>
       </div>
+      <div class="import-row" role="group" aria-label="Import">
+        <span class="muted small">Or import:</span>
+        <label class="imp-btn" title="WhatsApp > chat > More > Export chat. Upload the .txt, or the .zip exported with media to include voice notes.">
+          <input type="file" id="imp-chat" accept=".txt,.zip,text/plain,application/zip" hidden>
+          <span class="imp-ic" aria-hidden="true">💬</span> WhatsApp chat <span class="muted small">.txt / .zip</span></label>
+        <label class="imp-btn" title="PDF, Word (.docx), a screenshot (PNG, JPG, WebP) or a .txt file">
+          <input type="file" id="imp-doc" accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,.txt,.md" hidden>
+          <span class="imp-ic" aria-hidden="true">📄</span> Document or screenshot <span class="muted small">PDF / Word / image</span></label>
+        <span class="muted small hide-sm">or drop a file here</span>
+      </div>
       <label for="req" class="sr-only">Client request</label>
       <div class="req-wrap">
       <button type="button" id="mic" class="icon-btn mic" hidden aria-pressed="false" aria-label="Dictate the request (voice input)"
@@ -139,6 +149,7 @@
               <span class="vague-u">vague</span>
             </div>
           </div>
+          <div id="source" class="source-card" hidden></div>
           <div id="original" class="original" tabindex="0" aria-label="Original request with highlights"></div>
           <p class="muted small" style="margin-top:10px">Click any item on the right to see where it came from.</p>
         </section>
@@ -151,6 +162,7 @@
             <button role="tab" id="tab-questions" aria-controls="p-questions" aria-selected="false" tabindex="-1">Questions <span class="count" id="c-questions"></span></button>
             <button role="tab" id="tab-reply" aria-controls="p-reply" aria-selected="false" tabindex="-1">Client reply</button>
             <button role="tab" id="tab-estimate" aria-controls="p-estimate" aria-selected="false" tabindex="-1"><span class="new-dot" aria-hidden="true"></span>Estimate</button>
+            <button role="tab" id="tab-proposal" aria-controls="p-proposal" aria-selected="false" tabindex="-1"><span class="new-dot" aria-hidden="true"></span>Proposal</button>
             <button role="tab" id="tab-scope" aria-controls="p-scope" aria-selected="false" tabindex="-1"><span class="new-dot" aria-hidden="true"></span>Scope guard</button>
             <button role="tab" id="tab-agent" aria-controls="p-agent" aria-selected="false" tabindex="-1"><span class="spark" aria-hidden="true">✦</span> Agent</button>
           </div>
@@ -207,6 +219,18 @@
             </form>
             <div id="est-out" aria-live="polite"></div>
           </div>
+          <div role="tabpanel" id="p-proposal" aria-labelledby="tab-proposal" hidden>
+            <p class="muted small">A client-ready proposal from the confirmed brief: deliverables with a “done when” check, milestones with dates and payments, what is not included, and terms. Send it for sign-off: the client accepts with their name and both sides get the same sealed copy. Any later edit breaks the seal.</p>
+            <form id="pr-form" class="est-form">
+              <label>Your name<input id="pr-me" type="text" maxlength="80" autocomplete="name" style="width:160px"></label>
+              <label>Client<input id="pr-client" type="text" maxlength="80" style="width:160px"></label>
+              <label>Start date<input id="pr-start" type="date" style="width:160px"></label>
+              <label>Price <span class="muted">(optional)</span><input id="pr-price" type="number" min="1" step="1" inputmode="numeric" placeholder="from estimate" style="width:140px"></label>
+              <button type="submit" class="primary" id="pr-go">Build proposal</button>
+            </form>
+            <p class="small muted">Uses your rate from the Estimate tab.</p>
+            <div id="pr-out" aria-live="polite"></div>
+          </div>
           <div role="tabpanel" id="p-scope" aria-labelledby="tab-scope" hidden>
             <p class="muted small">Work has started and the client sends “one more thing”? Paste their new message. Scope guard compares it with the agreed brief, flags every new or changed request with the client's own words, and drafts a change request.</p>
             <label for="scope-msg" class="sr-only">New message from the client</label>
@@ -250,5 +274,6 @@
   <script src="/static/app.js"></script>
   <script src="/static/app-extras.js"></script>
   <script src="/static/app-pro.js"></script>
+  <script src="/static/app-intake.js"></script>
 </body>
 </html>

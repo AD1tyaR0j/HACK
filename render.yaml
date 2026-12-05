@@ -12,6 +12,8 @@ services:
         value: "60"
       - key: TRUST_PROXY
         value: "1"
+      - key: SIGN_SECRET   # seals signed proposals; generated once so seals survive restarts
+        generateValue: true
       # Optional AI assist / AI agent: set these in the Render dashboard (never commit keys)
       - key: LLM_API_KEY
         sync: false

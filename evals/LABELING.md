@@ -66,6 +66,8 @@ A field is **confirmed** if at least one point in it is stated clearly (other po
 | Two options offered | Project type **unclear** | "a simple site or maybe an app" |
 | One clear thing, extra things later | Project type **confirmed** | "need a website, maybe a mobile app later" |
 | Client asks the freelancer for a price or timeline | **missing** (they gave nothing) | "Let me know cost and timeline" |
+| Client only wants to discuss it (English or Hinglish) | **missing** | "Let's discuss budget", "budget aur timeline discuss kar lete hain" |
+| Hinglish "soch raha hoon" (I'm thinking of), "agar possible ho" | **unclear** (a hedge, like "maybe") | "soch raha hoon ki booking system bhi ho" |
 | "asap" about the reply, not the project | Deadline **missing** | "get back asap" |
 | "asap", "quick", "soon" about the project | Deadline **unclear** | "Need it done quick" |
 | Relative date | Deadline **unclear** | "within the next 4–5 weeks", "MVP in 6–8 weeks" |

@@ -67,6 +67,9 @@ HEDGES = rx(
     "roughly", "approx", "approximately", r"around(?=\s*(?:[$₹€£]|rs|\d))",
     r"about(?=\s*(?:[$₹€£]|rs\b|\d))", "-ish", "or something", "we'll see",
     "not decided", "undecided", "if we can", "shayad",
+    # Hinglish hedges: "soch raha hoon" (I'm thinking of), "agar possible ho" (if possible), "dekhte hain" (we'll see)
+    r"soch\s+rah[aei]", "sochenge", "soch lenge", "agar possible", "ho sake to", "ho sake toh", "dekhte hain",
+    "pata nahi", "future mein", "baad mein", "zaroorat pade to",
 )
 # hedges that typically trail the thing they hedge: "a blog, if possible"
 TRAILING_HEDGES = re.compile(
@@ -155,6 +158,7 @@ FEATURES = rx(
     "booking calendar", "wishlist", "coupons", "invoice", "invoices", "file upload", "uploads", "photo gallery",
     "image gallery", "portfolio grid", "faq section", "pricing table", "otp", "otp login",
     "razorpay", "stripe", "paypal", "upi", "cod", "cash on delivery", "delivery tracking",
+    "online order", "online orders", "online ordering", "order online", "orders place", "order place", "place orders",
     "responsive", "mobile friendly", "mobile-friendly",
 )
 
@@ -172,7 +176,9 @@ ABS_DATE = re.compile(
     re.I)
 WEEKDAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)"
 REL_DATE = re.compile(
-    rf"\b(?:next\s+(?:week|month|year|{WEEKDAY})|this\s+(?:week|month|weekend|{WEEKDAY})"
+    rf"\b(?:(?:next|agle)\s+\d+\s+(?:days?|weeks?|months?|din|hafte|mahine)"
+    rf"|\d+\s+(?:days?|weeks?|months?|din|hafte|mahine)\s+(?:ke\s+andar|mein|me|tak)\b"
+    rf"|agle\s+(?:hafte|mahine|saal)|is\s+(?:hafte|mahine)|next\s+(?:week|month|year|{WEEKDAY})|this\s+(?:week|month|weekend|{WEEKDAY})"
     rf"|(?:in|within)\s+(?:a|one|two|three|four|five|six|\d+)\s+(?:days?|weeks?|months?)"
     rf"|end\s+of\s+(?:the\s+)?(?:week|month|year|quarter)|(?:by|before|on)\s+{WEEKDAY}"
     rf"|tomorrow|by\s+(?:early|mid|late)\s+{MONTHS}|(?:early|mid|late)\s+{MONTHS}"
@@ -263,10 +269,15 @@ ALTERNATIVES = re.compile(r"\s(?:or|ya)\s|/", re.I)
 # (2) the client asks the freelancer for a timeline or a price: not a deadline the client gave
 ASKS_FREELANCER = re.compile(
     r"\b(?:let (?:me|us) know|tell (?:me|us)|could you|can you|please (?:give|share|send)|give (?:me|us)|"
-    r"send (?:me|us)|estimate|rough|your (?:rates|availability|thoughts)|bata(?:o|do|na)?|what timeline|"
+    r"send (?:me|us)|estimate|rough|your (?:rates|availability|thoughts)|bata(?:o|na|\s?do|\s?de|\s?dijiye)?|what timeline|"
+    r"share kar(?:o|do|dena)?|bhej do|kitna (?:time|charge|cost)|"
     r"how long|any (?:idea|thoughts) on)\b", re.I)
 REPLY_URGENCY = re.compile(r"\b(?:get back|reply|respond|hear back|hear from you|let me know)\b[^.!?]{0,20}$", re.I)
+# Hinglish and English "let's discuss it": the client gives no value, they want to talk about it
+DISCUSS = re.compile(r"\b(?:discuss|baat kar|chat kar|call set|idea (?:bhi )?chahiye)", re.I)
+# "thoda chat kar lein" / "quick chat" is a conversation, not a chat feature
+NOT_A_FEATURE = re.compile(r"\b(?:quick\s+chat|chat\s+(?:kar|karte|karein|karo|karna|set)|let'?s\s+chat)\b", re.I)
 # (4) the client hasn't chosen the technology
 UNDECIDED_TECH = re.compile(
     r"\b(?:whether|not (?:100% )?sure|unsure|undecided|still deciding|open to|or something else|you(?:'d)? recommend|"
-    r"suggest|which (?:platform|stack|tech)|what(?:'s| is) (?:the )?best|thoughts on|could be|either)\b", re.I)
+    r"suggest|which (?:platform|stack|tech)|what(?:'s| is) (?:the )?best|thoughts on|could be|either|comfortable|agar)\b", re.I)

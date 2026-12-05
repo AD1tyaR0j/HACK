@@ -1,6 +1,7 @@
 """Optional OpenAI-compatible extractor. Its output is untrusted and always goes through verify.py."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -129,3 +130,73 @@ def extract(text: str, client: Completer) -> list[Any]:
     if not isinstance(items, list):
         raise LLMError("JSON missing 'items' list")
     return items
+
+
+# ---- speech-to-text (voice notes) and OCR (screenshots), OpenAI-compatible endpoints --------------
+SPEECH_MODELS = {"groq": "whisper-large-v3-turbo", "openai": "whisper-1"}
+VISION_MODELS = {"groq": "qwen/qwen3.8-27b", "openai": "gpt-4o-mini", "gemini": "gemini-2.5-flash",
+                 "openrouter": "google/gemini-2.5-flash"}
+OCR_PROMPT = ("Transcribe ALL text in this image exactly as written, in reading order, one line per line. "
+              "Do not summarise, translate, correct or add anything. If there is no text, return nothing.")
+
+
+def _key_and_base() -> tuple[str, str, str] | None:
+    key = os.getenv("LLM_API_KEY", "").strip()
+    if not key:
+        return None
+    s = settings()
+    return key, s["base_url"], s["provider"]
+
+
+def transcriber():
+    """Return fn(audio_bytes, filename) -> text, or None when no speech model is available."""
+    kb = _key_and_base()
+    model = os.getenv("LLM_SPEECH_MODEL", "").strip() or (SPEECH_MODELS.get(kb[2]) if kb else None)
+    if not kb or not model:
+        return None
+    key, base, _ = kb
+
+    def run(audio: bytes, name: str) -> str:
+        try:
+            r = httpx.post(f"{base.rstrip('/')}/audio/transcriptions", headers={"Authorization": f"Bearer {key}"},
+                           data={"model": model, "response_format": "json", "temperature": "0"},
+                           files={"file": (name, audio, "application/octet-stream")}, timeout=60)
+        except httpx.HTTPError as e:
+            raise LLMError(f"speech-to-text failed: {type(e).__name__}") from e
+        if r.status_code != 200:
+            raise LLMError(f"speech-to-text returned HTTP {r.status_code}")
+        try:
+            return str(r.json().get("text", ""))
+        except ValueError as e:
+            raise LLMError("unexpected speech-to-text response") from e
+    return run
+
+
+def ocr_available() -> bool:
+    kb = _key_and_base()
+    return bool(kb and (os.getenv("LLM_VISION_MODEL", "").strip() or VISION_MODELS.get(kb[2])))
+
+
+def ocr(image: bytes, mime: str) -> str:
+    kb = _key_and_base()
+    model = os.getenv("LLM_VISION_MODEL", "").strip() or (VISION_MODELS.get(kb[2]) if kb else None)
+    if not kb or not model:
+        raise LLMError("no vision model configured")
+    key, base, _ = kb
+    url = f"data:{mime};base64,{base64.b64encode(image).decode()}"
+    client = OpenAICompatible(base, key, model, timeout=60)
+    msg = client._message(client._post({"model": model, "temperature": 0, "messages": [{"role": "user", "content": [
+        {"type": "text", "text": OCR_PROMPT}, {"type": "image_url", "image_url": {"url": url}}]}]}))
+    text = re.sub(r"^```\w*\n?|```$", "", (msg.get("content") or "").strip()).strip()
+    return dedupe_lines(text)
+
+
+def dedupe_lines(text: str) -> str:
+    """Vision models sometimes repeat fragments of lines they already read: drop those."""
+    kept: list[str] = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s and any(s in k for k in kept):
+            continue
+        kept.append(line)
+    return "\n".join(kept).strip()

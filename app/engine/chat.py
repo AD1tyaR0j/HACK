@@ -1,0 +1,185 @@
+"""WhatsApp chat import: exported chats (.txt or .zip with media) and voice notes.
+
+Only the client's messages are reviewed. Later messages win over earlier ones, and every
+fact keeps a link to the message (sender, time) it came from.
+"""
+from __future__ import annotations
+
+import io
+import re
+import zipfile
+
+from . import llm, pipeline
+from .lexicon import SLOT_BY_KEY
+from .models import ChatMessage, ChatResponse, Item, Status, Superseded
+
+# Android: "12/03/24, 10:15 pm - Name: text"   iOS: "[12/03/24, 10:15:32 PM] Name: text"
+_TIME = r"\d{1,2}:\d{2}(?::\d{2})?(?:\s?[apAP]\.?\s?[mM]\.?)?"
+_DATE = r"\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}"
+LINE = re.compile(
+    rf"^\[?(?P<date>{_DATE}),?\s+(?P<time>{_TIME})\]?\s*(?:-\s+)?(?P<who>[^:\n]{{1,60}}?):\s(?P<text>.*)$")
+SYSTEM_START = re.compile(rf"^\[?{_DATE},?\s+{_TIME}\]?\s*(?:-\s+)?")
+AUDIO_EXT = (".opus", ".ogg", ".m4a", ".mp3", ".aac", ".wav", ".amr")
+ATTACHED = re.compile(
+    r"(?:<attached:\s*(?P<a>[^>]+)>|(?P<b>\S+\.(?:opus|ogg|m4a|mp3|aac|wav|amr|jpg|jpeg|png|webp|pdf|mp4))\s*\(file attached\))", re.I)
+MEDIA_OMITTED = re.compile(r"^\s*(?:<media omitted>|(?:audio|image|video|sticker|gif|document) omitted|"
+                           r"this message was deleted|you deleted this message|null)\s*$", re.I)
+SINGLE = {"deadline", "budget", "revisions", "project_type", "platform"}
+MAX_VOICE_NOTES = 8
+MAX_AUDIO_BYTES = 8 * 1024 * 1024
+
+
+def _clean(s: str) -> str:
+    return s.replace("‎", "").replace("‏", "").replace(" ", " ").replace("\xa0", " ")
+
+
+def parse(text: str) -> list[dict]:
+    """Split an exported chat into messages; continuation lines join the previous message."""
+    msgs: list[dict] = []
+    for raw in _clean(text).splitlines():
+        m = LINE.match(raw.strip())
+        if m:
+            msgs.append({"sender": m["who"].strip(), "time": f"{m['date']} {m['time']}", "text": m["text"]})
+        elif SYSTEM_START.match(raw.strip()):
+            continue  # "Messages and calls are end-to-end encrypted", "X added Y"
+        elif msgs and raw.strip():
+            msgs[-1]["text"] += "\n" + raw
+    return msgs
+
+
+def is_chat(text: str) -> bool:
+    lines = [l for l in _clean(text).splitlines() if l.strip()][:40]
+    return sum(bool(LINE.match(l.strip())) for l in lines) >= 2
+
+
+def _transcribe(audio: bytes, name: str) -> str | None:
+    t = llm.transcriber()
+    if t is None:
+        return None
+    try:
+        return t(audio, name).strip() or None
+    except llm.LLMError:
+        return None
+
+
+def from_upload(filename: str, data: bytes) -> tuple[str, dict[str, bytes]]:
+    """Return the chat text and any audio files from a .txt or a WhatsApp 'export with media' .zip."""
+    if filename.lower().endswith(".zip") or data[:2] == b"PK":
+        try:
+            z = zipfile.ZipFile(io.BytesIO(data))
+        except zipfile.BadZipFile as e:
+            raise ValueError("That .zip file could not be opened") from e
+        txts = [n for n in z.namelist() if n.lower().endswith(".txt")]
+        if not txts:
+            raise ValueError("No chat .txt file inside the .zip. In WhatsApp use More > Export chat.")
+        main = next((n for n in txts if "chat" in n.lower()), txts[0])
+        text = z.read(main).decode("utf-8", errors="replace")
+        audio = {}
+        for info in z.infolist():
+            base = info.filename.rsplit("/", 1)[-1]
+            if base.lower().endswith(AUDIO_EXT) and info.file_size <= MAX_AUDIO_BYTES and len(audio) < 50:
+                audio[base] = z.read(info)
+        return text, audio
+    return data.decode("utf-8", errors="replace"), {}
+
+
+def review_chat(text: str, client: str | None = None, audio: dict[str, bytes] | None = None,
+                use_llm: bool = False) -> ChatResponse:
+    msgs = parse(text)
+    if not msgs:
+        raise ValueError("No WhatsApp messages found. Export the chat from WhatsApp (More > Export chat) and upload the file.")
+    warnings: list[str] = []
+    audio = audio or {}
+    voice_done = voice_skipped = 0
+    for m in msgs:
+        a = ATTACHED.search(m["text"])
+        name = a and (a["a"] or a["b"]).strip()
+        m["kind"] = "text"
+        if name and name.lower().endswith(AUDIO_EXT):
+            m["kind"] = "voice"
+            heard = None
+            if name in audio and voice_done < MAX_VOICE_NOTES:
+                heard = _transcribe(audio[name], name)
+            if heard:
+                voice_done += 1
+                m["text"] = heard
+            else:
+                voice_skipped += 1
+                m["text"] = ""
+        elif name or MEDIA_OMITTED.match(m["text"]):
+            m["text"] = ""
+
+    people: dict[str, int] = {}
+    for m in msgs:
+        people[m["sender"]] = people.get(m["sender"], 0) + 1
+    if client and client not in people:
+        raise ValueError(f"No messages from {client!r} in this chat")
+    if not client:  # the client is whoever's messages describe the most requirements
+        client = max(people, key=lambda p: (len(pipeline.review("\n".join(m["text"] for m in msgs if m["sender"] == p) or "-").items), people[p]))
+
+    # Join the client's messages; remember where each one sits in the joined text.
+    parts, spans, pos = [], [], 0
+    for i, m in enumerate(msgs):
+        if m["sender"] != client or not m["text"].strip():
+            continue
+        t = m["text"].strip()
+        parts.append(t)
+        spans.append((i, pos, pos + len(t)))
+        pos += len(t) + 2
+    joined = "\n\n".join(parts)
+    if not joined:
+        raise ValueError(f"{client} sent no text messages" + (" (voice notes need AI to be configured)" if voice_skipped else ""))
+
+    items, vague, w, mode = pipeline._extract(joined, use_llm, None)
+    warnings += w
+
+    def msg_of(it: Item) -> int:
+        start = it.value_span.start if it.value_span else (it.evidence.start if it.evidence else 0)
+        return next((i for i, a, b in spans if a <= start < b + 2), -1)
+
+    items, superseded = _latest_wins(items, msg_of)
+    review = pipeline._finish(joined, items, vague, warnings, mode)
+    if voice_done:
+        review.warnings.append(f"{voice_done} voice note(s) transcribed by AI. Check quotes from voice notes against the audio.")
+    if voice_skipped:
+        review.warnings.append(f"{voice_skipped} voice note(s) skipped" +
+                               ("" if llm.transcriber() else ": voice notes need an AI provider with speech-to-text (Groq or OpenAI)") +
+                               ("; export the chat 'with media' to include them" if not audio else ""))
+
+    messages = []
+    for i, m in enumerate(msgs):
+        sp = next(((a, b) for j, a, b in spans if j == i), (None, None))
+        messages.append(ChatMessage(i=i, sender=m["sender"], time=m["time"], text=m["text"], kind=m["kind"],
+                                    from_client=m["sender"] == client, start=sp[0], end=sp[1]))
+    item_msg = {it.id: msg_of(it) for it in review.items}
+    return ChatResponse(review=review, client=client, participants=sorted(people, key=lambda p: -people[p]),
+                        messages=messages, item_message=item_msg, superseded=superseded)
+
+
+def _latest_wins(items: list[Item], msg_of) -> tuple[list[Item], list[Superseded]]:
+    """When the client changes their mind, keep the newest statement for each field."""
+    out, dropped = [], []
+    by_slot: dict[str, list[Item]] = {}
+    for it in items:
+        by_slot.setdefault(it.slot, []).append(it)
+    for slot, its in by_slot.items():
+        newest = max(msg_of(i) for i in its)
+        confirmed_msgs = [msg_of(i) for i in its if i.status == Status.confirmed]
+        for it in its:
+            mi, why = msg_of(it), None
+            if slot in SINGLE and confirmed_msgs and mi < max(confirmed_msgs):
+                why = "Replaced by a later message"
+            elif slot in SINGLE and not confirmed_msgs and mi < newest:
+                why = "Replaced by a later message"
+            elif slot in ("features", "pages"):
+                later = [j for j in its if msg_of(j) > mi and j.value.lower() == it.value.lower()]
+                if later:
+                    why = "Changed in a later message" if any(j.excluded != it.excluded for j in later) else "Repeated later"
+            elif slot not in SINGLE and it.status != Status.confirmed and any(msg_of(j) > mi and j.status == Status.confirmed for j in its):
+                why = "Answered in a later message"
+            if why:
+                dropped.append(Superseded(slot=slot, label=SLOT_BY_KEY[slot].label, value=it.value,
+                                          message=mi, reason=why))
+            else:
+                out.append(it)
+    return out, dropped

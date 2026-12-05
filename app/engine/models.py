@@ -100,7 +100,7 @@ class ReviewRequest(BaseModel):
 
 
 class UpdateRequest(BaseModel):
-    original: str = Field(..., max_length=MAX_CHARS)
+    original: str = Field(..., max_length=MAX_CHARS * 3)  # imported documents can be longer than typed text
     reply: str = Field(..., max_length=MAX_CHARS)
     questions: list[Question] = Field(default_factory=list)
     use_llm: bool = False
@@ -108,7 +108,9 @@ class UpdateRequest(BaseModel):
     @field_validator("original", "reply")
     @classmethod
     def _v(cls, v: str) -> str:
-        return _check_text(v)
+        if not v or not v.strip():
+            raise ValueError("text must not be empty")
+        return v
 
 
 class SlotChange(BaseModel):
@@ -187,7 +189,7 @@ CURRENCY_CODES = Literal["INR", "USD", "EUR", "GBP"]
 
 
 class EstimateRequest(BaseModel):
-    text: str = Field(..., max_length=MAX_CHARS)
+    text: str = Field(..., max_length=MAX_CHARS * 3)
     rate: float = Field(800, gt=0, le=1_000_000)
     currency: CURRENCY_CODES = "INR"
     hours_per_week: float = Field(30, gt=0, le=100)
@@ -196,7 +198,9 @@ class EstimateRequest(BaseModel):
     @field_validator("text")
     @classmethod
     def _v(cls, v: str) -> str:
-        return _check_text(v)
+        if not v or not v.strip():
+            raise ValueError("text must not be empty")
+        return v
 
 
 # ---- scope guard ---------------------------------------------------------------
@@ -224,7 +228,7 @@ class ScopeResponse(BaseModel):
 
 
 class ScopeRequest(BaseModel):
-    agreed: str = Field(..., max_length=MAX_CHARS * 2)
+    agreed: str = Field(..., max_length=MAX_CHARS * 4)
     message: str = Field(..., max_length=MAX_CHARS)
 
     @field_validator("agreed", "message")
@@ -233,3 +237,137 @@ class ScopeRequest(BaseModel):
         if not v or not v.strip():
             raise ValueError("text must not be empty")
         return v
+
+
+# ---- WhatsApp chat import --------------------------------------------------------
+UPLOAD_B64_MAX = 22_000_000  # about 16 MB of file data
+
+
+class ChatMessage(BaseModel):
+    i: int
+    sender: str
+    time: str
+    text: str
+    kind: Literal["text", "voice"] = "text"
+    from_client: bool
+    start: Optional[int] = None
+    end: Optional[int] = None
+
+
+class Superseded(BaseModel):
+    slot: str
+    label: str
+    value: str
+    message: int
+    reason: str
+
+
+class ChatResponse(BaseModel):
+    review: Review
+    client: str
+    participants: list[str]
+    messages: list[ChatMessage]
+    item_message: dict[str, int]
+    superseded: list[Superseded]
+
+
+class ChatRequest(BaseModel):
+    text: Optional[str] = Field(None, max_length=200_000)
+    filename: str = Field("chat.txt", max_length=200)
+    data_b64: Optional[str] = Field(None, max_length=UPLOAD_B64_MAX)
+    client: Optional[str] = Field(None, max_length=80)
+    use_llm: bool = False
+
+
+# ---- document intake ---------------------------------------------------------------
+class DocPage(BaseModel):
+    n: int
+    label: str
+    start: int
+    end: int
+
+
+class DocumentResponse(BaseModel):
+    review: Review
+    kind: Literal["pdf", "docx", "image", "text"]
+    filename: str
+    pages: list[DocPage]
+    ocr: bool = False
+
+
+class DocumentRequest(BaseModel):
+    filename: str = Field(..., max_length=200)
+    data_b64: str = Field(..., max_length=UPLOAD_B64_MAX)
+    use_llm: bool = False
+
+
+# ---- proposal and sign-off ---------------------------------------------------------
+class Deliverable(BaseModel):
+    name: str
+    done_when: str
+    quote: Optional[str] = None
+
+
+class Milestone(BaseModel):
+    n: int
+    name: str
+    due: str
+    percent: int
+    amount: float
+    items: list[str]
+
+
+class Proposal(BaseModel):
+    title: str
+    freelancer: str = ""
+    client: str = ""
+    currency: str
+    price: float
+    start: str
+    end: str
+    deliverables: list[Deliverable]
+    out_of_scope: list[str]
+    milestones: list[Milestone]
+    terms: list[str]
+    assumptions: list[str]
+    warnings: list[str]
+    created: str
+    markdown: str
+
+
+class ProposalRequest(BaseModel):
+    text: str = Field(..., max_length=MAX_CHARS * 3)
+    rate: float = Field(800, gt=0, le=1_000_000)
+    currency: CURRENCY_CODES = "INR"
+    hours_per_week: float = Field(30, gt=0, le=100)
+    start: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    price: Optional[float] = Field(None, gt=0, le=1_000_000_000)
+    freelancer: str = Field("", max_length=80)
+    client: str = Field("", max_length=80)
+
+    @field_validator("text")
+    @classmethod
+    def _v(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("text must not be empty")
+        return v
+
+
+class SealRequest(BaseModel):
+    proposal: dict
+    signer: str = Field(..., min_length=2, max_length=80)
+
+    @field_validator("signer")
+    @classmethod
+    def _s(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise ValueError("Type your full name to sign")
+        return v
+
+
+class VerifyRequest(BaseModel):
+    proposal: dict
+    signer: str = Field(..., max_length=80)
+    signed_at: str = Field(..., max_length=40)
+    seal: str = Field(..., pattern=r"^[0-9a-f]{64}$")

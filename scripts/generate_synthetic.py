@@ -53,13 +53,15 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default=str(OUT), help="output .jsonl (default: evals/synthetic.jsonl)")
     ap.add_argument("--prefix", default="syn", help="id prefix, e.g. fresh")
+    ap.add_argument("--hinglish", action="store_true", help="only the Hinglish style")
     args = ap.parse_args()
     client = llm.from_env()
     if client is None:
         print("No LLM configured: set LLM_PROVIDER and LLM_API_KEY.")
         return 1
     out = Path(args.out)
-    combos = list(itertools.product(PERSONAS, CHANNELS, STYLES))
+    styles = [s for s in STYLES if "Hinglish" in s] if args.hinglish else STYLES
+    combos = list(itertools.product(PERSONAS, CHANNELS, styles))
     random.Random(args.seed).shuffle(combos)
     existing = [json.loads(l) for l in out.read_text().splitlines() if l.strip()] if out.exists() else []
     seen = {r["text"] for r in existing}

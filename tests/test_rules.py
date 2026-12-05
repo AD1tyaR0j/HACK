@@ -65,7 +65,7 @@ def test_budget():
     assert status_of(review("Our budget is 40k"), "budget") == Status.confirmed
     assert status_of(review("Budget around $1,500."), "budget") == Status.unclear
     assert status_of(review("Something affordable please."), "budget") == Status.unclear
-    assert status_of(review("Let's discuss budget."), "budget") == Status.unclear
+    assert status_of(review("Let's discuss budget."), "budget") == Status.missing  # nothing given: see LABELING.md
 
 
 def test_content_owner():
@@ -169,3 +169,17 @@ def test_homepage_and_named_pages():
 def test_undecided_platform_is_unclear():
     assert status_of(review("Not sure whether to use Shopify or WooCommerce."), "platform") == Status.unclear
     assert status_of(review("Use WordPress."), "platform") == Status.confirmed
+
+
+# --- Hinglish (v1.1) ---
+def test_hinglish_hedges_and_discussion():
+    assert status_of(review("Soch raha hoon ki ek booking system wali website banwaun."), "features") == Status.unclear
+    assert status_of(review("Ek website chahiye. Budget aur timeline discuss kar lete hain."), "budget") == Status.missing
+    assert status_of(review("Ek website chahiye. Budget aur timeline discuss kar lete hain."), "deadline") == Status.missing
+    assert status_of(review("Thoda chat kar lein? Website chahiye."), "features") == Status.missing
+
+
+def test_hinglish_orders_and_dates():
+    assert status_of(review("Customers ko online order karne ka option dena hai."), "features") == Status.confirmed
+    assert status_of(review("Next 4 weeks ke andar launch karna hai."), "deadline") == Status.unclear  # relative date
+    assert status_of(review("Agar aap React me comfortable ho to batao."), "platform") == Status.unclear

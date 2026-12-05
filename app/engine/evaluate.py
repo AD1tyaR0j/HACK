@@ -18,6 +18,10 @@ DATASETS = {
                   "Synthetic set 1: AI-written requests (disclosed); used to find and fix errors in v0.9"),
     "fresh": (ROOT / "evals" / "fresh.jsonl",
               "Synthetic set 2: 20 new AI-written requests generated after the fixes; never used for tuning"),
+    "hinglish_tune": (ROOT / "evals" / "hinglish_tune.jsonl",
+                      "Hinglish set A: 15 AI-written Hinglish requests; used to build the Hinglish word lists"),
+    "hinglish": (ROOT / "evals" / "hinglish.jsonl",
+                 "Hinglish set B: 15 AI-written Hinglish requests; held out, never used for tuning"),
 }
 
 
