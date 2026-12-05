@@ -12,6 +12,12 @@ services:
         value: "60"
       - key: TRUST_PROXY
         value: "1"
+      # Conversation sync (optional): an inbound email service (Postmark or CloudMailin) posts mail to
+      # https://<your-app>/api/inbound/<INBOUND_SECRET>. INBOUND_ADDRESS is the service's inbound address.
+      - key: INBOUND_ADDRESS
+        sync: false
+      - key: INBOUND_SECRET
+        generateValue: true
       - key: SIGN_SECRET   # seals signed proposals; generated once so seals survive restarts
         generateValue: true
       # Optional AI assist / AI agent: set these in the Render dashboard (never commit keys)

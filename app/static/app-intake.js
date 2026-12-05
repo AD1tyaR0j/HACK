@@ -112,28 +112,31 @@ function tagItems(label) {  // label(item) -> {text, target}
 }
 
 function decorateChat(r, d) {
-  $("#orig-h").textContent = "WhatsApp chat (client's messages)";
   const msgs = d.messages;
+  const mixed = msgs.some((m) => m.channel === "email");
+  $("#orig-h").textContent = state.source.project ? `Synced conversation (${mixed ? "email + WhatsApp" : "WhatsApp"})` : "WhatsApp chat (client's messages)";
   const fromClient = msgs.filter((m) => m.from_client && m.start != null);
   const voice = msgs.filter((m) => m.kind === "voice");
   $("#source").hidden = false;
   $("#source").innerHTML = `
-    <div class="src-top"><span class="src-ic" aria-hidden="true">💬</span>
-      <div><b>${esc(state.source.file.name)}</b><p class="small muted">${msgs.length} messages · ${fromClient.length} from the client${voice.length ? ` · ${voice.length} voice note${voice.length > 1 ? "s" : ""} (${voice.filter((m) => m.text).length} transcribed)` : ""}</p></div>
+    <div class="src-top"><span class="src-ic" aria-hidden="true">${state.source.project ? "🔗" : "💬"}</span>
+      <div><b>${esc(state.source.file.name)}</b>${state.source.project ? ` <button type="button" class="chip" id="src-sync">Sync now</button>` : ""}<p class="small muted">${msgs.length} messages · ${fromClient.length} from the client${voice.length ? ` · ${voice.length} voice note${voice.length > 1 ? "s" : ""} (${voice.filter((m) => m.text).length} transcribed)` : ""}</p></div>
       <label class="small src-who">Client is
         <select id="src-client">${d.participants.map((p) => `<option ${p === d.client ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label></div>
     ${d.superseded.length ? `<details class="src-sup" open><summary class="small"><b>${d.superseded.length}</b> earlier statement${d.superseded.length > 1 ? "s" : ""} replaced by later messages</summary>
       <ul>${d.superseded.map((s) => `<li class="small"><span class="label excluded">${esc(s.label)}</span> <s>${esc(s.value)}</s> <span class="muted">· ${esc(msgs[s.message]?.time || "")} · ${esc(s.reason)}</span></li>`).join("")}</ul></details>` : ""}`;
+  $("#src-sync")?.addEventListener("click", () => window.syncProjectNow?.(state.source.project));
   $("#src-client").addEventListener("change", async (e) => {
+    if (state.source.project) { window.reviewSyncedProject(state.source.project, e.target.value).catch((err) => toast(err.message)); return; }
     try {
       const nd = await api("/api/chat-import", { filename: state.source.file.name, data_b64: state.source.file.data_b64,
         client: e.target.value, use_llm: $("#use-llm").checked });
       state.source.data = nd; showImported(nd.review);
     } catch (err) { toast(err.message); }
   });
-  insertMarkers(fromClient.map((m) => ({ pos: m.start, id: `msg-${m.i}`,
-    html: `${m.kind === "voice" ? "🎤 " : ""}${esc(m.sender)} · ${esc(m.time)}` })));
-  tagItems((it) => { const m = msgs[d.item_message[it.id]]; return m ? `${m.kind === "voice" ? "🎤 " : ""}${m.time}` : null; });
+  const icon = (m) => (m.channel === "email" ? "📧 " : m.kind === "voice" ? "🎤 " : "");
+  insertMarkers(fromClient.map((m) => ({ pos: m.start, id: `msg-${m.i}`, html: `${icon(m)}${esc(m.sender)} · ${esc(m.time)}` })));
+  tagItems((it) => { const m = msgs[d.item_message[it.id]]; return m ? `${icon(m)}${m.time}` : null; });
 }
 
 function decorateDoc(r, d) {

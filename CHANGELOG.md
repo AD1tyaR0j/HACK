@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0: conversation sync
+
+- **Synced conversations**: one project per client conversation. A private address per project (`<inbound>+<project id>@…`) receives only the emails you BCC, forward or auto-forward with a Gmail filter for that client; nothing signs in to your mailbox or WhatsApp.
+- End-to-end encrypted: the browser makes an RSA-OAEP key pair (private key non-extractable, kept in IndexedDB); the server encrypts each email on arrival (AES-256-GCM, key wrapped with RSA-OAEP-SHA256), stores only ciphertext, and deletes it after the browser acknowledges. Fetch needs the project's sync key; nobody can re-register a project id with another key.
+- Email handling: Postmark and CloudMailin webhooks; quoted history, `>` lines and signatures stripped; "Forwarded message" blocks split into one message per original sender; your own address learned from forwards; Gmail forwarding confirmation codes shown in the app.
+- WhatsApp chats join the same project (merged without duplicates); on Android the installed app appears in the share sheet (service worker share target). Emails and WhatsApp merge into one timeline; the brief re-reviews itself when new messages sync (every 45 s while the app is open).
+- Restart-safe on the free plan: mail for a project the server forgot gets "retry later" (503), and the app re-registers on every sync.
+- 7 new tests (113 in total); browser test covers project creation, three encrypted emails, decryption, quoted-text removal, a WhatsApp merge and the combined review.
+
 ## 1.1.1: new landing hero
 
 - New landing hero: a crowd of clients walks past; a vague request pops up over one person, Scopelight types the question, throws it along an arc, and a confirmed answer comes back. Original SVG figures and plain JavaScript (no images from other sites, no new libraries). New colour scheme: sky, lavender and peach glow on light; deep navy, indigo and plum on dark. Pauses off-screen, still frame with reduced motion, one conversation at a time on phones.

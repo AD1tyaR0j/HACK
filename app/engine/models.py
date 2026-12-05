@@ -252,6 +252,8 @@ class ChatMessage(BaseModel):
     from_client: bool
     start: Optional[int] = None
     end: Optional[int] = None
+    iso: Optional[str] = None
+    channel: Literal["whatsapp", "email"] = "whatsapp"
 
 
 class Superseded(BaseModel):
@@ -371,3 +373,30 @@ class VerifyRequest(BaseModel):
     signer: str = Field(..., max_length=80)
     signed_at: str = Field(..., max_length=40)
     seal: str = Field(..., pattern=r"^[0-9a-f]{64}$")
+
+
+# ---- conversation sync ---------------------------------------------------------------
+class SyncRegister(BaseModel):
+    id: str = Field(..., pattern=r"^[a-z0-9]{20,40}$")
+    public_key: str = Field(..., max_length=2000)
+    key_hash: str = Field(..., pattern=r"^[0-9a-f]{64}$")
+
+
+class SyncAuth(BaseModel):
+    sync_key: str = Field(..., min_length=20, max_length=200)
+    ids: list[str] = Field(default_factory=list, max_length=500)
+
+
+class ConvMessage(BaseModel):
+    sender: str = Field(..., max_length=200)
+    time: str = Field("", max_length=60)
+    iso: Optional[str] = Field(None, max_length=40)
+    text: str = Field(..., max_length=MAX_CHARS)
+    kind: Literal["text", "voice"] = "text"
+    channel: Literal["whatsapp", "email"] = "email"
+
+
+class ConversationRequest(BaseModel):
+    messages: list[ConvMessage] = Field(..., min_length=1, max_length=2000)
+    client: Optional[str] = Field(None, max_length=200)
+    use_llm: bool = False

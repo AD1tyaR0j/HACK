@@ -8,6 +8,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
+from datetime import datetime
 
 from . import llm, pipeline
 from .lexicon import SLOT_BY_KEY
@@ -33,13 +34,34 @@ def _clean(s: str) -> str:
     return s.replace("‎", "").replace("‏", "").replace(" ", " ").replace("\xa0", " ")
 
 
+def to_iso(d: str, t: str) -> str | None:
+    """WhatsApp dates are day-first in most locales; switch to month-first when the day is impossible."""
+    try:
+        a, b, c = (int(x) for x in re.split(r"[/.\-]", d))
+        if a > 31:                       # 2026-12-04
+            y, mo, dd = a, b, c
+        elif b > 12:                     # 12/24/26: month first
+            mo, dd, y = a, b, c
+        else:
+            dd, mo, y = a, b, c
+        y += 2000 if y < 100 else 0
+        tm = re.match(r"(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap])?", t.strip(), re.I)
+        h, mi, sec = int(tm[1]), int(tm[2]), int(tm[3] or 0)
+        if tm[4]:
+            h = h % 12 + (12 if tm[4].lower() == "p" else 0)
+        return datetime(y, mo, dd, h, mi, sec).isoformat()
+    except (ValueError, TypeError):
+        return None
+
+
 def parse(text: str) -> list[dict]:
     """Split an exported chat into messages; continuation lines join the previous message."""
     msgs: list[dict] = []
     for raw in _clean(text).splitlines():
         m = LINE.match(raw.strip())
         if m:
-            msgs.append({"sender": m["who"].strip(), "time": f"{m['date']} {m['time']}", "text": m["text"]})
+            msgs.append({"sender": m["who"].strip(), "time": f"{m['date']} {m['time']}", "iso": to_iso(m["date"], m["time"]),
+                         "text": m["text"], "channel": "whatsapp"})
         elif SYSTEM_START.match(raw.strip()):
             continue  # "Messages and calls are end-to-end encrypted", "X added Y"
         elif msgs and raw.strip():
@@ -88,7 +110,6 @@ def review_chat(text: str, client: str | None = None, audio: dict[str, bytes] | 
     msgs = parse(text)
     if not msgs:
         raise ValueError("No WhatsApp messages found. Export the chat from WhatsApp (More > Export chat) and upload the file.")
-    warnings: list[str] = []
     audio = audio or {}
     voice_done = voice_skipped = 0
     for m in msgs:
@@ -109,6 +130,22 @@ def review_chat(text: str, client: str | None = None, audio: dict[str, bytes] | 
         elif name or MEDIA_OMITTED.match(m["text"]):
             m["text"] = ""
 
+    notes = []
+    if voice_done:
+        notes.append(f"{voice_done} voice note(s) transcribed by AI. Check quotes from voice notes against the audio.")
+    if voice_skipped:
+        notes.append(f"{voice_skipped} voice note(s) skipped" +
+                     ("" if llm.transcriber() else ": voice notes need an AI provider with speech-to-text (Groq or OpenAI)") +
+                     ("; export the chat 'with media' to include them" if not audio else ""))
+    return review_messages(msgs, client=client, use_llm=use_llm, notes=notes)
+
+
+def review_messages(msgs: list[dict], client: str | None = None, use_llm: bool = False,
+                    notes: list[str] | None = None) -> ChatResponse:
+    """Review one conversation: messages with sender, time, text and kind (WhatsApp, email or both)."""
+    warnings: list[str] = []
+    for m in msgs:
+        m.setdefault("kind", "text")
     people: dict[str, int] = {}
     for m in msgs:
         people[m["sender"]] = people.get(m["sender"], 0) + 1
@@ -128,7 +165,7 @@ def review_chat(text: str, client: str | None = None, audio: dict[str, bytes] | 
         pos += len(t) + 2
     joined = "\n\n".join(parts)
     if not joined:
-        raise ValueError(f"{client} sent no text messages" + (" (voice notes need AI to be configured)" if voice_skipped else ""))
+        raise ValueError(f"{client} sent no text messages")
 
     items, vague, w, mode = pipeline._extract(joined, use_llm, None)
     warnings += w
@@ -139,18 +176,14 @@ def review_chat(text: str, client: str | None = None, audio: dict[str, bytes] | 
 
     items, superseded = _latest_wins(items, msg_of)
     review = pipeline._finish(joined, items, vague, warnings, mode)
-    if voice_done:
-        review.warnings.append(f"{voice_done} voice note(s) transcribed by AI. Check quotes from voice notes against the audio.")
-    if voice_skipped:
-        review.warnings.append(f"{voice_skipped} voice note(s) skipped" +
-                               ("" if llm.transcriber() else ": voice notes need an AI provider with speech-to-text (Groq or OpenAI)") +
-                               ("; export the chat 'with media' to include them" if not audio else ""))
+    review.warnings += notes or []
 
     messages = []
     for i, m in enumerate(msgs):
         sp = next(((a, b) for j, a, b in spans if j == i), (None, None))
         messages.append(ChatMessage(i=i, sender=m["sender"], time=m["time"], text=m["text"], kind=m["kind"],
-                                    from_client=m["sender"] == client, start=sp[0], end=sp[1]))
+                                    from_client=m["sender"] == client, start=sp[0], end=sp[1],
+                                    iso=m.get("iso"), channel=m.get("channel", "whatsapp")))
     item_msg = {it.id: msg_of(it) for it in review.items}
     return ChatResponse(review=review, client=client, participants=sorted(people, key=lambda p: -people[p]),
                         messages=messages, item_message=item_msg, superseded=superseded)

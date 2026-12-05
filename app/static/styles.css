@@ -890,3 +890,34 @@ mark.sg.info, mark.sg.muted { background: var(--accent-soft); color: var(--accen
 @keyframes ch-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
 @keyframes ch-tap { 0%, 100% { transform: none; } 30% { transform: rotate(-5deg) translateY(-3px); } 55% { transform: rotate(1deg); } }
 @keyframes ch-talk { from { transform: scaleY(1); } to { transform: scaleY(.25) scaleX(1.12); } }
+
+/* ===================== conversation sync ===================== */
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--miss-line); display: inline-block; }
+.sync-dlg { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 40px); padding: 0; border: 1px solid var(--border); border-radius: 18px;
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+.sync-dlg::backdrop { background: rgba(10, 15, 26, .45); backdrop-filter: blur(3px); }
+.sync-in { padding: 20px 22px 24px; display: grid; gap: 14px; }
+.sync-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sync-top h2 { font-size: 1.2rem; display: flex; gap: 8px; align-items: center; }
+.sync-warn { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-fg); font-size: .88rem; }
+.sync-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sync-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; border-radius: 12px; background: var(--surface-2); }
+.sync-av { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-3)); flex: none; }
+.sync-meta { display: grid; flex: 1; min-width: 0; }
+.sync-badge { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-text); }
+.sync-new { display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--border-2); border-radius: 12px; }
+.sync-new h3, .sync-way h3, .sync-h3 { font-size: .95rem; }
+.sync-new label { display: grid; gap: 4px; font-size: .84rem; font-weight: 600; }
+.sync-new input { font: inherit; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-2); background: var(--surface); color: var(--text); }
+.sync-new button { justify-self: start; }
+.sync-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.sync-way { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); display: grid; gap: 8px; align-content: start; }
+.sync-way .link-row input { font-size: .78rem; }
+.sync-steps { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.sync-way .imp-btn { justify-self: start; }
+.sync-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sync-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 320px; overflow: auto; }
+.sync-tl li { display: flex; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.sync-tl li.me { background: var(--accent-soft); }
+.sync-tl p { font-size: .88rem; white-space: pre-wrap; margin-top: 2px; }
+.sync-ch { font-size: 1.1rem; }
